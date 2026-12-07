@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../auth/LoginScreen.dart';
+import '../../core/storage/token_storage.dart';
+import '../home/home_screen.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -14,14 +16,19 @@ class _SplashScreenState extends State<SplashScreen> {
 
 
   @override
+  @override
   void initState() {
     super.initState();
-    Timer(const Duration(seconds: 3), () {
+    Timer(const Duration(seconds: 3), () async {
+      final token = await TokenStorage.read();
       if (!mounted) return;
-      // Later: check the saved token here and go to HomeScreen if logged in
+
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        MaterialPageRoute(
+          builder: (_) =>
+          token != null ? const HomeScreen() : const LoginScreen(),
+        ),
       );
     });
   }

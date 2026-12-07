@@ -8,6 +8,7 @@ import '../../widgets/auth_header.dart';
 import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_button.dart';
 import '../home/home_screen.dart';
+import 'RegisterScreen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -146,7 +147,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () {
-                          // TODO: navigate to register screen
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                          );
                         },
                         child: const Text(
                           'Create Account',

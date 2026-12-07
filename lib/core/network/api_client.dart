@@ -1,0 +1,84 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../storage/token_storage.dart';
+import 'api_exception.dart';
+
+class ApiClient {
+  // Builds the headers. Adds the token if we have one.
+  Future<Map<String, String>> _headers(bool withToken) async {
+    final headers = {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+
+    if (withToken) {
+      final token = await TokenStorage.read();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    return headers;
+  }
+
+  Future<Map<String, dynamic>> post(
+      String url, {
+        Map<String, dynamic>? body,
+        bool withToken = true,
+      }) {
+    return _send(() async => http.post(
+      Uri.parse(url),
+      headers: await _headers(withToken),
+      body: jsonEncode(body ?? {}),
+    ));
+  }
+
+  Future<Map<String, dynamic>> get(String url, {bool withToken = true}) {
+    return _send(() async => http.get(
+      Uri.parse(url),
+      headers: await _headers(withToken),
+    ));
+  }
+
+  // Runs the request and turns every problem into an ApiException
+  Future<Map<String, dynamic>> _send(
+      Future<http.Response> Function() request) async {
+    try {
+      final response = await request().timeout(const Duration(seconds: 15));
+
+      // Shows the real server response in your debug console
+      debugPrint('API ${response.statusCode}: ${response.body}');
+
+      // Try to read the response as JSON
+      Map<String, dynamic> body = {};
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) body = decoded;
+      } catch (_) {}
+
+      // Success
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return body;
+      }
+
+      // Server sent an error but no readable message
+      if (body.isEmpty) {
+        throw ApiException(
+          'Server error (${response.statusCode}). Please try again.',
+          statusCode: response.statusCode,
+        );
+      }
+
+      // Server sent a message and/or field errors
+      throw ApiException.fromResponse(response.statusCode, body);
+    } on SocketException {
+      throw const ApiException('No internet connection.');
+    } on TimeoutException {
+      throw const ApiException('Request timed out. Please try again.');
+    }
+  }
+}
