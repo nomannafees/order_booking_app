@@ -79,7 +79,11 @@ class ApiClient {
       Map<String, dynamic> body = {};
       try {
         final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) body = decoded;
+        if (decoded is Map<String, dynamic>) {
+          body = decoded;
+        } else if (decoded is List) {
+          body = {'data': decoded}; // API returned a plain list
+        }
       } catch (_) {}
 
       // Success
@@ -103,4 +107,17 @@ class ApiClient {
       throw const ApiException('Request timed out. Please try again.');
     }
   }
+}
+// Finds the list in {"data": [...]} or {"data": {"data": [...]}}
+// Finds the list in the most common response shapes
+List<dynamic> listFromResponse(Map<String, dynamic> body) {
+  final data = body['data'];
+  if (data is List) return data;
+  if (data is Map) {
+    if (data['data'] is List) return data['data'] as List;
+    if (data['products'] is List) return data['products'] as List;
+  }
+  if (body['products'] is List) return body['products'] as List;
+  if (body['categories'] is List) return body['categories'] as List;
+  return [];
 }

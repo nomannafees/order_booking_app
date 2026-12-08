@@ -3,7 +3,22 @@ class ApiConstants {
 
   static const String baseUrl = 'https://sms-sas.hexalogicx.com/api';
 
+  // Address images are served from (no /api at the end)
+  static const String siteUrl = 'https://sms-sas.hexalogicx.com';
+
+// Turns an image path from the API into a full URL
+  static String? imageUrl(dynamic path) {
+    final value = path?.toString();
+    if (value == null || value.isEmpty) return null;
+    if (value.startsWith('http')) return value; // already a full URL
+    return value.startsWith('/') ? '$siteUrl$value' : '$siteUrl/$value';
+  }
+
   static const String login = '$baseUrl/auth/login';
   static const String register = '$baseUrl/auth/register';
   static const String updateProfilePicture  = '$baseUrl/auth/update-profile-picture';
+  static const String user  = '$baseUrl/auth/user';
+  static const String category  = '$baseUrl/categories';
+  static String categoryProducts(String categoryId) =>
+      '$baseUrl/category/$categoryId/products';
 }

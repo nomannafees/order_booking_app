@@ -3,12 +3,12 @@ import '../models/user_model.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 class ProfileService {
-  // TODO: replace with the real API call, for example:
-  // final body = await ApiClient().get('${ApiConstants.baseUrl}/api/profile');
-  // return UserModel.fromJson(body['data']);
   Future<UserModel> getProfile() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return const UserModel(name: 'John Doe', username: 'johndoe');
+    final body = await ApiClient().get(ApiConstants.user);
+
+    // Some APIs wrap the user inside "data" or "user"
+    final data = body['data'] ?? body['user'] ?? body;
+    return UserModel.fromJson(data as Map<String, dynamic>);
   }
 
   // TODO: replace with the real upload (multipart request) when the API is ready.

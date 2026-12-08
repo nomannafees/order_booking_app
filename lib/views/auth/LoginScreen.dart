@@ -139,33 +139,33 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _submit,
                   ),
                   const SizedBox(height: 28),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        "Don't have an account?",
-                        style: TextStyle(
-                            color: AppColors.textGrey, fontSize: 16),
-                      ),
-                      const SizedBox(width: 8),
-                      // GestureDetector(
-                      //   onTap: () {
-                      //     Navigator.push(
-                      //       context,
-                      //       MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                      //     );
-                      //   },
-                      //   child: const Text(
-                      //     'Create Account',
-                      //     style: TextStyle(
-                      //       color: AppColors.primaryDark,
-                      //       fontSize: 16,
-                      //       fontWeight: FontWeight.w700,
-                      //     ),
-                      //   ),
-                      // ),
-                    ],
-                  ),
+                  // Row(
+                  //   mainAxisAlignment: MainAxisAlignment.center,
+                  //   children: [
+                  //     const Text(
+                  //       "Don't have an account?",
+                  //       style: TextStyle(
+                  //           color: AppColors.textGrey, fontSize: 16),
+                  //     ),
+                  //     const SizedBox(width: 8),
+                  //     // GestureDetector(
+                  //     //   onTap: () {
+                  //     //     Navigator.push(
+                  //     //       context,
+                  //     //       MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                  //     //     );
+                  //     //   },
+                  //     //   child: const Text(
+                  //     //     'Create Account',
+                  //     //     style: TextStyle(
+                  //     //       color: AppColors.primaryDark,
+                  //     //       fontSize: 16,
+                  //     //       fontWeight: FontWeight.w700,
+                  //     //     ),
+                  //     //   ),
+                  //     // ),
+                  //   ],
+                  // ),
                 ],
               ),
             ),

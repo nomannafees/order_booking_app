@@ -11,10 +11,12 @@ class UserModel {
 
   // Used later when the API sends the user as JSON
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final image = (json['profile_picture'] ?? json['image'])?.toString();
+
     return UserModel(
       name: json['name']?.toString() ?? '',
       username: json['username']?.toString() ?? '',
-      imageUrl: json['image']?.toString(),
+      imageUrl: (image == null || image.isEmpty) ? null : image,
     );
   }
 }

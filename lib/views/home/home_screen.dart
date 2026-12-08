@@ -1,20 +1,77 @@
 import 'package:flutter/material.dart';
+import '../../core/constants/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../auth/LoginScreen.dart';
+import '../categories/categories_screen.dart';
+import '../customers/customers_screen.dart';
+import '../products/products_screen.dart';
+import '../dashboard/dashboard_screen.dart';
 import '../settings/settings_screen.dart';
-import '../../core/constants/app_colors.dart';
-class HomeScreen extends StatelessWidget {
+import '../../widgets/keep_alive_page.dart';
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  Future<void> _logout(BuildContext context) async {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _currentIndex = 0; // 0 = Categories, so it opens first
+
+  final _pageController = PageController();
+
+  bool _isSearching = false;
+  final _searchController = TextEditingController();
+  final _searchQuery = ValueNotifier<String>('');
+
+  void _toggleSearch() {
+    if (_isSearching) {
+      _closeSearch();
+    } else {
+      setState(() => _isSearching = true);
+    }
+  }
+
+  void _closeSearch() {
+    _searchController.clear();
+    _searchQuery.value = '';
+    setState(() => _isSearching = false);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+    _searchController.dispose();
+    _searchQuery.dispose();
+  }
+
+  // Same order as the tabs below
+  final _titles = const ['Categories', 'Products', 'Customers', 'Home'];
+  late final _screens = [
+    const KeepAlivePage(child: DashboardScreen()),
+    KeepAlivePage(child: CategoriesScreen(searchQuery: _searchQuery)),
+    const KeepAlivePage(child: ProductsScreen()),
+    const KeepAlivePage(child: CustomersScreen()),
+
+  ];
+
+  Future<void> _logout() async {
     await AuthService().logout();
-    if (!context.mounted) return;
+    if (!mounted) return;
 
     // Remove all previous screens so back can't return to Home
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
           (route) => false,
+    );
+  }
+
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
   }
 
@@ -45,7 +102,7 @@ class HomeScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: color, // null keeps the normal text color
+              color: color,
             ),
           ),
         ],
@@ -53,50 +110,111 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _openSettings(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Home'),
+        title: (_isSearching && _currentIndex == 0)
+            ? TextField(
+          controller: _searchController,
+          autofocus: true,
+          onChanged: (value) => _searchQuery.value = value,
+          decoration: const InputDecoration(
+            hintText: 'Search categories...',
+            filled: false,
+            contentPadding: EdgeInsets.zero,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+          ),
+        )
+            : Text(_titles[_currentIndex]), // changes with the tab
         actions: [
-          // Three dots menu
+          if (_currentIndex == 0)
+            IconButton(
+              icon: Icon(_isSearching ? Icons.close : Icons.search),
+              onPressed: _toggleSearch,
+            ),
+
           PopupMenuButton<String>(
-            position: PopupMenuPosition.under, // opens below the three dots
-            offset: const Offset(0, 8), // small gap under the button
+            position: PopupMenuPosition.under,
+            offset: const Offset(0, 8),
             icon: const Icon(Icons.more_vert),
             color: Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFF1E1E1E)
                 : Colors.white,
-            surfaceTintColor: Colors.transparent, // removes the faint green tint
+            surfaceTintColor: Colors.transparent,
             elevation: 8,
             shadowColor: Colors.black26,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             onSelected: (value) {
-              if (value == 'settings') _openSettings(context);
-              if (value == 'logout') _logout(context);
+              if (value == 'settings') _openSettings();
+              if (value == 'logout') _logout();
             },
             itemBuilder: (_) => [
               _menuItem('settings', Icons.settings_outlined, 'Settings'),
               PopupMenuDivider(
                 height: 1,
                 thickness: 1,
-                color: Colors.grey.shade300, // change this color
-                indent: 16, // space on the left
-                endIndent: 16, // space on the right
+                color: Colors.grey.shade300,
+                indent: 16,
+                endIndent: 16,
               ),
-              _menuItem('logout', Icons.logout, 'Logout', color: AppColors.error),
+              _menuItem('logout', Icons.logout, 'Logout',
+                  color: AppColors.error),
             ],
           ),
         ],
       ),
-      body: const Center(child: Text('Home (coming soon)')),
+
+      // Shows the selected tab. IndexedStack keeps every tab alive,
+      // so scroll position and loaded data are not lost when you switch.
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: (index) {
+          setState(() => _currentIndex = index);
+          if (index != 0 && _isSearching) _closeSearch();
+        },
+        children: _screens,
+      ),
+
+      // The 4 tabs at the bottom
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) {
+          _pageController.animateToPage(
+            index,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+          );
+        },
+        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: AppColors.primary),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.category_outlined),
+            selectedIcon: Icon(Icons.category, color: AppColors.primary),
+            label: 'Categories',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            selectedIcon: Icon(Icons.inventory_2, color: AppColors.primary),
+            label: 'Products',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            selectedIcon: Icon(Icons.people, color: AppColors.primary),
+            label: 'Customers',
+          ),
+
+        ],
+      ),
     );
   }
 }

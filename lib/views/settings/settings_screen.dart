@@ -23,6 +23,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   File? _pickedImage;
   bool _isUploading = false;
   bool _notifications = true;
+  String? _error;
 
   @override
   void initState() {
@@ -31,9 +32,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _loadProfile() async {
-    final user = await _profileService.getProfile();
-    if (!mounted) return;
-    setState(() => _user = user);
+    try {
+      final user = await _profileService.getProfile();
+      if (!mounted) return;
+      setState(() => _user = user);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Could not load your profile.');
+    }
+  }
+
+  Widget _buildError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+            const SizedBox(height: 12),
+            Text(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () {
+                setState(() => _error = null); // shows the loader again
+                _loadProfile();
+              },
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // Pick an image, show it right away, then upload it
@@ -161,9 +194,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: _user == null
+      body: _error != null
+          ? _buildError()
+          : _user == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+          
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           const SizedBox(height: 24),
