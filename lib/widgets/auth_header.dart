@@ -34,7 +34,7 @@ class AuthHeader extends StatelessWidget {
           title,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 38,
+            fontSize: 32,
             fontWeight: FontWeight.w700,
             color: AppColors.textDark,
           ),
@@ -44,7 +44,7 @@ class AuthHeader extends StatelessWidget {
           subtitle,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 17,
+            fontSize: 16,
             height: 1.5,
             color: AppColors.textGrey,
           ),

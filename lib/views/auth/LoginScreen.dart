@@ -87,13 +87,14 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
             child: Form(
               key: _formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+
                   const AuthHeader(
                     title: 'Welcome Back',
                     subtitle:
@@ -108,6 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _emailController,
                     label: 'Email Address',
                     hint: 'Enter your email address',
+                    prefixIcon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
                     enabled: !_isLoading,
                     onChanged: (_) => _clearFieldError('email'),
@@ -121,6 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     label: 'Password',
                     hint: 'Enter your password',
                     isPassword: true,
+                    prefixIcon: Icons.lock_outline,
                     textInputAction: TextInputAction.done,
                     enabled: !_isLoading,
                     onChanged: (_) => _clearFieldError('password'),
@@ -129,13 +132,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     _fieldErrors['password'] ??
                         Validators.required(value, 'Password is required'),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 20),
                   GradientButton(
                     text: 'Log In',
                     isLoading: _isLoading,
                     onPressed: _submit,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

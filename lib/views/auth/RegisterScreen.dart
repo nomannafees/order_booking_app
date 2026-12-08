@@ -91,7 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: Form(
               key: _formKey,
               autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -115,6 +115,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _nameController,
                     label: 'Full Name',
                     hint: 'Enter your full name',
+                    prefixIcon: Icons.person,
                     enabled: !_isLoading,
                     onChanged: (_) => _clearFieldError('name'),
                     validator: (value) =>
@@ -129,6 +130,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     label: 'Email Address',
                     hint: 'Enter your email address',
                     keyboardType: TextInputType.emailAddress,
+                    prefixIcon: Icons.email_outlined,
                     enabled: !_isLoading,
                     onChanged: (_) => _clearFieldError('email'),
                     validator: (value) =>
@@ -142,6 +144,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _passwordController,
                     label: 'Password',
                     hint: 'Enter your password',
+                    prefixIcon: Icons.lock_outline,
                     isPassword: true,
                     textInputAction: TextInputAction.done,
                     enabled: !_isLoading,
