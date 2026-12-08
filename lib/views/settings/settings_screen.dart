@@ -1,0 +1,230 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/theme/theme_controller.dart';
+import '../../models/user_model.dart';
+import '../../services/profile_service.dart';
+import '../../widgets/profile_avatar.dart';
+import '../../widgets/settings_tile.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _profileService = ProfileService();
+
+  UserModel? _user;
+  File? _pickedImage;
+  bool _isUploading = false;
+  bool _notifications = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = await _profileService.getProfile();
+    if (!mounted) return;
+    setState(() => _user = user);
+  }
+
+  // Pick an image, show it right away, then upload it
+  Future<void> _pickImage(ImageSource source) async {
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 800,
+    );
+    if (picked == null) return; // user cancelled
+
+    final file = File(picked.path);
+    setState(() {
+      _pickedImage = file;
+      _isUploading = true;
+    });
+
+    try {
+      await _profileService.uploadAvatar(file);
+      _showMessage('Profile photo updated');
+    }  on ApiException catch (e) {
+  if (!mounted) return;
+  setState(() => _pickedImage = null); // upload failed, undo the preview
+
+  // Show the real reason from the backend if there is one
+  final reason =
+  e.fieldErrors.isNotEmpty ? e.fieldErrors.values.first : e.message;
+  _showMessage(reason);
+  } catch (_) {
+      if (!mounted) return;
+      setState(() => _pickedImage = null);
+      _showMessage('Could not upload the photo. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
+    }
+  }
+
+  void _showImageOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // Placeholder for options that are not built yet
+  void _comingSoon(String name) => _showMessage('$name is coming soon');
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textGrey,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = themeNotifier.value == ThemeMode.dark;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: _user == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          const SizedBox(height: 24),
+
+          // Photo, name and username
+          Center(
+            child: ProfileAvatar(
+              localImage: _pickedImage,
+              networkUrl: _user!.imageUrl,
+              isUploading: _isUploading,
+              onEditTap: _showImageOptions,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            _user!.name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '@${_user!.username}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15,
+              color: AppColors.textGrey,
+            ),
+          ),
+
+          // Account
+          _sectionTitle('Account'),
+          SettingsTile(
+            icon: Icons.person_outline,
+            title: 'Edit Profile',
+            onTap: () => _comingSoon('Edit Profile'),
+          ),
+          SettingsTile(
+            icon: Icons.lock_outline,
+            title: 'Change Password',
+            onTap: () => _comingSoon('Change Password'),
+          ),
+
+          // Preferences
+          _sectionTitle('Preferences'),
+          SettingsTile(
+            icon: Icons.notifications_none,
+            title: 'Notifications',
+            trailing: Switch(
+              value: _notifications,
+              activeColor: AppColors.primary,
+              onChanged: (value) =>
+                  setState(() => _notifications = value),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.dark_mode_outlined,
+            title: 'Dark Mode',
+            trailing: Switch(
+              value: isDark,
+              activeColor: AppColors.primary,
+              onChanged: (value) {
+                themeNotifier.value =
+                value ? ThemeMode.dark : ThemeMode.light;
+                setState(() {});
+              },
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.language,
+            title: 'Language',
+            onTap: () => _comingSoon('Language'),
+          ),
+
+          // Support
+          _sectionTitle('Support'),
+          SettingsTile(
+            icon: Icons.help_outline,
+            title: 'Help & Support',
+            onTap: () => _comingSoon('Help & Support'),
+          ),
+          SettingsTile(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacy Policy',
+            onTap: () => _comingSoon('Privacy Policy'),
+          ),
+          SettingsTile(
+            icon: Icons.info_outline,
+            title: 'About',
+            onTap: () => _comingSoon('About'),
+          ),
+        ],
+      ),
+    );
+  }
+}
