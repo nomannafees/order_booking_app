@@ -44,6 +44,28 @@ class ApiClient {
     ));
   }
 
+  // Sends a file (multipart request). Used for image uploads.
+  Future<Map<String, dynamic>> postFile(
+      String url, {
+        required String fieldName, // the field name the backend expects
+        required File file,
+      }) {
+    return _send(() async {
+      final request = http.MultipartRequest('POST', Uri.parse(url));
+
+      // Same headers as the other requests (includes the token)
+      final headers = await _headers(true);
+      headers.remove('Content-Type'); // multipart sets its own
+      request.headers.addAll(headers);
+
+      // Attach the image
+      request.files.add(await http.MultipartFile.fromPath(fieldName, file.path));
+
+      final streamed = await request.send();
+      return http.Response.fromStream(streamed);
+    });
+  }
+
   // Runs the request and turns every problem into an ApiException
   Future<Map<String, dynamic>> _send(
       Future<http.Response> Function() request) async {

@@ -38,14 +38,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // Pick an image, show it right away, then upload it
   Future<void> _pickImage(ImageSource source) async {
-    final picked = await ImagePicker().pickImage(
-      source: source,
-      imageQuality: 80,
-      maxWidth: 800,
-    );
-    if (picked == null) return; // user cancelled
+    XFile? picked;
+
+    // 1. Open the picker. Catch errors so they are not silent
+    try {
+      picked = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 800,
+      );
+    } catch (e) {
+      debugPrint('Image picker error: $e');
+      _showMessage('Could not open that image. Please try another one.');
+      return;
+    }
+
+    if (picked == null) {
+      debugPrint('Image picker returned nothing (cancelled or failed)');
+      return;
+    }
 
     final file = File(picked.path);
+    debugPrint('Picked: ${file.path} (${await file.length()} bytes)');
+
+    // 2. Check that Flutter can actually show this image
+    if (!mounted) return;
+    await FileImage(file).evict(); // clear any old cached copy of this path
+    if (!mounted) return;
+
+    var canShow = true;
+    await precacheImage(
+      FileImage(file),
+      context,
+      onError: (_, __) => canShow = false,
+    );
+
+    if (!canShow) {
+      _showMessage('This image type is not supported. Please choose a JPG or PNG.');
+      return;
+    }
+    if (!mounted) return;
+
+    // 3. Show it and upload it
     setState(() {
       _pickedImage = file;
       _isUploading = true;
@@ -54,15 +88,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await _profileService.uploadAvatar(file);
       _showMessage('Profile photo updated');
-    }  on ApiException catch (e) {
-  if (!mounted) return;
-  setState(() => _pickedImage = null); // upload failed, undo the preview
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _pickedImage = null); // upload failed, undo the preview
 
-  // Show the real reason from the backend if there is one
-  final reason =
-  e.fieldErrors.isNotEmpty ? e.fieldErrors.values.first : e.message;
-  _showMessage(reason);
-  } catch (_) {
+      // Show the real reason from the backend if there is one
+      final reason =
+      e.fieldErrors.isNotEmpty ? e.fieldErrors.values.first : e.message;
+      _showMessage(reason);
+    } catch (_) {
       if (!mounted) return;
       setState(() => _pickedImage = null);
       _showMessage('Could not upload the photo. Please try again.');
