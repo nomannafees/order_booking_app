@@ -9,6 +9,11 @@ import '../dashboard/dashboard_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../widgets/keep_alive_page.dart';
 import '../../widgets/cart_icon_button.dart';
+import '../../core/cart/cart_controller.dart';
+import '../../widgets/confirm_dialog.dart';
+import 'package:flutter/services.dart';
+import '../../models/customer_model.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -29,6 +34,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
 // Tabs that have a search icon: Categories (1) and Customers (3)
   bool get _hasSearch => _currentIndex == 1 || _currentIndex == 3;
+
+  Future<void> _onBackPressed(bool didPop, Object? result) async {
+    if (didPop) return;
+
+    // Nothing to lose, so just exit
+    final count = cartController.count;
+    if (count == 0) {
+      SystemNavigator.pop();
+      return;
+    }
+
+    final exit = await showConfirmDialog(
+      context,
+      title: 'Exit app?',
+      message: 'Your cart has $count product${count == 1
+          ? ''
+          : 's'} that will be lost.',
+      confirmText: 'Exit',
+      icon: Icons.exit_to_app,
+      isDanger: true,
+    );
+    if (exit) SystemNavigator.pop();
+  }
 
 // Sends the typed text to the tab that is open
   void _onSearchChanged(String value) {
@@ -51,6 +79,34 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _isSearching = false);
   }
 
+  // A customer tile was tapped: select the customer and go to Categories
+  Future<void> _openCategoriesFor(CustomerModel customer) async {
+    final current = cartController.customer;
+    final count = cartController.count;
+
+    // The cart already has items for another customer: ask first
+    if (count > 0 && current != null && current.id != customer.id) {
+      final move = await showConfirmDialog(
+        context,
+        title: 'Change customer?',
+        message:
+        'Your cart has $count product${count == 1 ? '' : 's'} for ${current.name}. '
+            'They will be moved to ${customer.name}.',
+        confirmText: 'Move items',
+        icon: Icons.swap_horiz,
+      );
+      if (!move) return;
+    }
+
+    cartController.setCustomer(customer);
+
+    _pageController.animateToPage(
+      1, // the Categories tab
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -66,11 +122,33 @@ class _HomeScreenState extends State<HomeScreen> {
     const KeepAlivePage(child: DashboardScreen()),
     KeepAlivePage(child: CategoriesScreen(searchQuery: _searchQuery)),
     const KeepAlivePage(child: ProductsScreen()),
-    KeepAlivePage(child: CustomersScreen(searchQuery: _customerSearch)),
+    KeepAlivePage(
+      child: CustomersScreen(
+        searchQuery: _customerSearch,
+        onCustomerTap: _openCategoriesFor,
+      ),
+    ),
   ];
 
   Future<void> _logout() async {
+    final count = cartController.count;
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Log out?',
+      message: count > 0
+          ? 'Your cart has $count product${count == 1
+          ? ''
+          : 's'} that will be cleared.'
+          : 'Are you sure you want to log out?',
+      confirmText: 'Log out',
+      icon: Icons.logout,
+      isDanger: true,
+    );
+    if (!confirmed || !mounted) return;
+
     await AuthService().logout();
+    cartController.clear(); // the next user starts with an empty cart
     if (!mounted) return;
 
     // Remove all previous screens so back can't return to Home
@@ -88,8 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  PopupMenuItem<String> _menuItem(
-      String value,
+  PopupMenuItem<String> _menuItem(String value,
       IconData icon,
       String text, {
         Color? color,
@@ -125,111 +202,118 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: (_isSearching && _hasSearch)
-            ? TextField(
-          controller: _searchController,
-          autofocus: true,
-          onChanged: _onSearchChanged,
-          decoration: InputDecoration(
-            hintText: _currentIndex == 1
-                ? 'Search categories...'
-                : 'Search customers...',
-            filled: false,
-            contentPadding: EdgeInsets.zero,
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-          ),
-        )
-            : Text(_titles[_currentIndex]), // changes with the tab
-        actions: [
-          if (_hasSearch)
-            IconButton(
-              icon: Icon(_isSearching ? Icons.close : Icons.search),
-              onPressed: _toggleSearch,
-            ),
-
-          PopupMenuButton<String>(
-            position: PopupMenuPosition.under,
-            offset: const Offset(0, 8),
-            icon: const Icon(Icons.more_vert),
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF1E1E1E)
-                : Colors.white,
-            surfaceTintColor: Colors.transparent,
-            elevation: 8,
-            shadowColor: Colors.black26,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            onSelected: (value) {
-              if (value == 'settings') _openSettings();
-              if (value == 'logout') _logout();
-            },
-            itemBuilder: (_) => [
-              _menuItem('settings', Icons.settings_outlined, 'Settings'),
-              PopupMenuDivider(
-                height: 1,
-                thickness: 1,
-                color: Colors.grey.shade300,
-                indent: 16,
-                endIndent: 16,
+    return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: _onBackPressed,
+        child: Scaffold(
+          appBar: AppBar(
+            title: (_isSearching && _hasSearch)
+                ? TextField(
+              controller: _searchController,
+              autofocus: true,
+              onChanged: _onSearchChanged,
+              decoration: InputDecoration(
+                hintText: _currentIndex == 1
+                    ? 'Search categories...'
+                    : 'Search customers...',
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
               ),
-              _menuItem('logout', Icons.logout, 'Logout',
-                  color: AppColors.error),
+            )
+                : Text(_titles[_currentIndex]), // changes with the tab
+            actions: [
+              if (_hasSearch)
+                IconButton(
+                  icon: Icon(_isSearching ? Icons.close : Icons.search),
+                  onPressed: _toggleSearch,
+                ),
+
+              PopupMenuButton<String>(
+                position: PopupMenuPosition.under,
+                offset: const Offset(0, 8),
+                icon: const Icon(Icons.more_vert),
+                color: Theme
+                    .of(context)
+                    .brightness == Brightness.dark
+                    ? const Color(0xFF1E1E1E)
+                    : Colors.white,
+                surfaceTintColor: Colors.transparent,
+                elevation: 8,
+                shadowColor: Colors.black26,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                onSelected: (value) {
+                  if (value == 'settings') _openSettings();
+                  if (value == 'logout') _logout();
+                },
+                itemBuilder: (_) =>
+                [
+                  _menuItem('settings', Icons.settings_outlined, 'Settings'),
+                  PopupMenuDivider(
+                    height: 1,
+                    thickness: 1,
+                    color: Colors.grey.shade300,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _menuItem('logout', Icons.logout, 'Logout',
+                      color: AppColors.error),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
 
-      // Shows the selected tab. IndexedStack keeps every tab alive,
-      // so scroll position and loaded data are not lost when you switch.
-      body: PageView(
-        controller: _pageController,
-        onPageChanged: (index) {
-          setState(() => _currentIndex = index);
-          if (_isSearching) _closeSearch();
-        },
-        children: _screens,
-      ),
-
-      // The 4 tabs at the bottom
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          _pageController.animateToPage(
-            index,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-          );
-        },
-        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: AppColors.primary),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.category_outlined),
-            selectedIcon: Icon(Icons.category, color: AppColors.primary),
-            label: 'Categories',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2, color: AppColors.primary),
-            label: 'Products',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people, color: AppColors.primary),
-            label: 'Customers',
+          // Shows the selected tab. IndexedStack keeps every tab alive,
+          // so scroll position and loaded data are not lost when you switch.
+          body: PageView(
+            controller: _pageController,
+            onPageChanged: (index) {
+              setState(() => _currentIndex = index);
+              if (_isSearching) _closeSearch();
+            },
+            children: _screens,
           ),
 
-        ],
-      ),
+          // The 4 tabs at the bottom
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: (index) {
+              _pageController.animateToPage(
+                index,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
+            },
+            indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home, color: AppColors.primary),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.category_outlined),
+                selectedIcon: Icon(Icons.category, color: AppColors.primary),
+                label: 'Categories',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.inventory_2_outlined),
+                selectedIcon: Icon(Icons.inventory_2, color: AppColors.primary),
+                label: 'Products',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people, color: AppColors.primary),
+                label: 'Customers',
+              ),
+
+            ],
+          ),
+        ),
     );
-  }
+    }
 }

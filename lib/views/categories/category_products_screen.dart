@@ -8,6 +8,7 @@ import '../../services/product_service.dart';
 import '../../widgets/cart_icon_button.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/product_tile.dart';
+import '../../widgets/customer_banner.dart';
 
 class CategoryProductsScreen extends StatefulWidget {
   final CategoryModel category;
@@ -187,7 +188,12 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
           const CartIconButton(),
         ],
       ),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          const CustomerBanner(),
+          Expanded(child: _buildBody()),
+        ],
+      ),
     );
   }
 }

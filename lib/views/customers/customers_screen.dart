@@ -8,8 +8,13 @@ import '../../widgets/error_view.dart';
 
 class CustomersScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
+  final void Function(CustomerModel customer)? onCustomerTap; // tile tapped
 
-  const CustomersScreen({super.key, required this.searchQuery});
+  const CustomersScreen({
+    super.key,
+    required this.searchQuery,
+    this.onCustomerTap,
+  });
 
   @override
   State<CustomersScreen> createState() => _CustomersScreenState();
@@ -186,7 +191,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
         separatorBuilder: (_, __) => const Divider(height: 1, indent: 84),
         itemBuilder: (_, index) {
           if (index == _customers.length) return _buildFooter();
-          return CustomerTile(customer: _customers[index]);
+          final customer = _customers[index];
+          return CustomerTile(
+            customer: customer,
+            onTap: widget.onCustomerTap == null
+                ? null
+                : () => widget.onCustomerTap!(customer),
+          );
         },
       ),
     );

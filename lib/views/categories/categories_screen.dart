@@ -5,6 +5,7 @@ import '../../services/category_service.dart';
 import '../../widgets/category_tile.dart';
 import '../../widgets/error_view.dart';
 import 'category_products_screen.dart';
+import '../../widgets/customer_banner.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
@@ -46,9 +47,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const CustomerBanner(), // shows who the order is for
+        Expanded(child: _buildContent()),
+      ],
+    );
+  }
+  Widget _buildContent() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }

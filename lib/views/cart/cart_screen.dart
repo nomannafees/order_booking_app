@@ -5,6 +5,10 @@ import '../../widgets/cart_tile.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/quantity_sheet.dart';
 import 'thank_you_screen.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../../core/cart/order_controller.dart';
+import '../../models/order_model.dart';
+import '../../widgets/customer_picker_sheet.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -22,14 +26,64 @@ class CartScreen extends StatelessWidget {
     }
   }
 
-  void _finalBill(BuildContext context) {
-    // Keep only the first screen (Home) and show Thank You on top of it
+  // Opens the customer list and stores the choice
+  Future<void> _pickCustomer(BuildContext context) async {
+    final customer = await showCustomerPicker(context);
+    if (customer != null) cartController.setCustomer(customer);
+  }
+
+  Future<void> _finalBill(BuildContext context) async {
+    // An order needs a customer: ask for one if none is selected
+    if (cartController.customer == null) {
+      await _pickCustomer(context);
+      if (!context.mounted || cartController.customer == null) return;
+    }
+
+    final customer = cartController.customer!;
+    final count = cartController.count;
+    final total = cartController.totalPrice.toStringAsFixed(2);
+
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Generate final bill?',
+      message: 'Customer: ${customer.name}\n'
+          '$count product${count == 1 ? '' : 's'}\nTotal: $total',
+      confirmText: 'Final Bill',
+      icon: Icons.receipt_long,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    // Save the order as a new record for this customer
+    final order = OrderModel(
+      customer: customer,
+      items: cartController.items,
+      total: cartController.totalPrice,
+      createdAt: DateTime.now(),
+    );
+    orderController.add(order);
+    debugPrint('New order: ${order.toJson()}'); // what we will post to the API later
+
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => const ThankYouScreen()),
+      MaterialPageRoute(
+        builder: (_) => ThankYouScreen(customerName: customer.name),
+      ),
           (route) => route.isFirst,
     );
     cartController.clear();
+  }
+
+  Future<void> _removeItem(BuildContext context, CartItem item) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Remove item?',
+      message: 'Remove "${item.product.name}" from your cart?',
+      confirmText: 'Remove',
+      icon: Icons.delete_outline,
+      isDanger: true,
+    );
+
+    if (confirmed) cartController.remove(item.product.id);
   }
 
   Widget _buildBottomBar(BuildContext context) {
@@ -43,14 +97,13 @@ class CartScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Row(
             children: [
-              Expanded(
-                child: GradientButton(
-                  width: 100,
+              GradientButton(
+                  width: 150,
                   text: 'Confirm ',
                   onPressed: () => _finalBill(context),
                 ),
-              ),
-              const SizedBox(width: 16),
+
+              const SizedBox(width: 75),
 
               Column(
                 mainAxisSize: MainAxisSize.min,
@@ -84,9 +137,39 @@ class CartScreen extends StatelessWidget {
       listenable: cartController,
       builder: (context, _) {
         final items = cartController.items;
-
+        final customer = cartController.customer;
         return Scaffold(
-          appBar: AppBar(title: const Text('Cart')),
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Cart'),
+                Text(
+                  customer?.name ?? 'No customer selected',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: customer == null ? AppColors.error : AppColors.primaryDark,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              // Profile icon: choose or change the customer
+              IconButton(
+                tooltip: 'Select customer',
+                icon: Icon(
+                  customer == null
+                      ? Icons.person_add_alt_1_outlined
+                      : Icons.account_circle,
+                  color: customer == null ? null : AppColors.primary,
+                ),
+                onPressed: () => _pickCustomer(context),
+              ),
+            ],
+          ),
           body: items.isEmpty
               ? const Center(child: Text('Your cart is empty'))
               : ListView.separated(
@@ -100,7 +183,7 @@ class CartScreen extends StatelessWidget {
                 key: ValueKey(item.product.id),
                 item: item,
                 onEditQuantity: () => _editQuantity(context, item),
-                onRemove: () => cartController.remove(item.product.id),
+                onRemove: () => _removeItem(context, item),
               );
             },
           ),

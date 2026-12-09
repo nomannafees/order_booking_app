@@ -3,7 +3,9 @@ import '../../core/constants/app_colors.dart';
 import '../../widgets/gradient_button.dart';
 
 class ThankYouScreen extends StatelessWidget {
-  const ThankYouScreen({super.key});
+  final String customerName;
+
+  const ThankYouScreen({super.key, required this.customerName});
 
   @override
   Widget build(BuildContext context) {
@@ -29,10 +31,10 @@ class ThankYouScreen extends StatelessWidget {
                 style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Your order has been placed successfully.',
+              Text(
+                'Order for $customerName has been saved successfully.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, color: AppColors.textGrey),
+                style: const TextStyle(fontSize: 17, color: AppColors.textGrey),
               ),
               const SizedBox(height: 40),
               GradientButton(

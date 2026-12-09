@@ -31,7 +31,9 @@ class CustomerModel {
       phone: json['phone']?.toString() ?? '',
       area: areaName,
       address: json['address']?.toString() ?? '',
-      openingBalance: json['opening_balance']?.toString() ?? '0',
+      openingBalance: (double.tryParse(
+        json['opening_balance']?.toString() ?? '0',
+      ) ?? 0).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), ''),
     );
   }
 }
