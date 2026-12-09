@@ -99,7 +99,7 @@ class CustomerTile extends StatelessWidget {
                 customer.openingBalance,
                 style: const TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w900,
                   color: AppColors.primaryDark,
                 ),
               ),
@@ -195,14 +195,15 @@ class _PhoneLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.phone, size: 14, color: AppColors.primary),
+            const Icon(Icons.phone, size: 17, color: AppColors.primaryDark),
+
             const SizedBox(width: 4),
             Text(
               phone,
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryDark,
+                color: AppColors.textGrey,
               ),
             ),
           ],

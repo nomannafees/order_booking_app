@@ -36,13 +36,22 @@ class CartScreen extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(top: BorderSide(color: AppColors.primaryDark, width: 2)),
       ),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Row(
             children: [
+              Expanded(
+                child: GradientButton(
+                  width: 100,
+                  text: 'Confirm ',
+                  onPressed: () => _finalBill(context),
+                ),
+              ),
+              const SizedBox(width: 16),
+
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,13 +69,7 @@ class CartScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: GradientButton(
-                  text: 'Final Bill',
-                  onPressed: () => _finalBill(context),
-                ),
-              ),
+
             ],
           ),
         ),
