@@ -25,6 +25,17 @@ class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
   final _searchQuery = ValueNotifier<String>('');
 
+  final _customerSearch = ValueNotifier<String>('');
+
+// Tabs that have a search icon: Categories (1) and Customers (3)
+  bool get _hasSearch => _currentIndex == 1 || _currentIndex == 3;
+
+// Sends the typed text to the tab that is open
+  void _onSearchChanged(String value) {
+    if (_currentIndex == 1) _searchQuery.value = value;
+    if (_currentIndex == 3) _customerSearch.value = value;
+  }
+
   void _toggleSearch() {
     if (_isSearching) {
       _closeSearch();
@@ -36,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _closeSearch() {
     _searchController.clear();
     _searchQuery.value = '';
+    _customerSearch.value = '';
     setState(() => _isSearching = false);
   }
 
@@ -44,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _pageController.dispose();
     _searchController.dispose();
     _searchQuery.dispose();
+    _customerSearch.dispose();
     super.dispose();
   }
 
@@ -53,8 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
     const KeepAlivePage(child: DashboardScreen()),
     KeepAlivePage(child: CategoriesScreen(searchQuery: _searchQuery)),
     const KeepAlivePage(child: ProductsScreen()),
-    const KeepAlivePage(child: CustomersScreen()),
-
+    KeepAlivePage(child: CustomersScreen(searchQuery: _customerSearch)),
   ];
 
   Future<void> _logout() async {
@@ -115,13 +127,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: (_isSearching && _currentIndex == 1)
+        title: (_isSearching && _hasSearch)
             ? TextField(
           controller: _searchController,
           autofocus: true,
-          onChanged: (value) => _searchQuery.value = value,
-          decoration: const InputDecoration(
-            hintText: 'Search categories...',
+          onChanged: _onSearchChanged,
+          decoration: InputDecoration(
+            hintText: _currentIndex == 1
+                ? 'Search categories...'
+                : 'Search customers...',
             filled: false,
             contentPadding: EdgeInsets.zero,
             border: InputBorder.none,
@@ -131,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
         )
             : Text(_titles[_currentIndex]), // changes with the tab
         actions: [
-          if (_currentIndex == 1)
+          if (_hasSearch)
             IconButton(
               icon: Icon(_isSearching ? Icons.close : Icons.search),
               onPressed: _toggleSearch,
@@ -176,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
         controller: _pageController,
         onPageChanged: (index) {
           setState(() => _currentIndex = index);
-          if (index != 1 && _isSearching) _closeSearch();
+          if (_isSearching) _closeSearch();
         },
         children: _screens,
       ),
