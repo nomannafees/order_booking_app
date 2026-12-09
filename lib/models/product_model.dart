@@ -1,3 +1,5 @@
+import 'package:order_booking_app/core/constants/api_constants.dart';
+
 class ProductModel {
   final String id;
   final String name;
@@ -18,7 +20,7 @@ class ProductModel {
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       price: json['price']?.toString() ?? '',
-      imageUrl: (image == null || image.isEmpty) ? null : image,
+      imageUrl: ApiConstants.imageUrl(json['image'] ?? json['image_url']),
     );
   }
 }
