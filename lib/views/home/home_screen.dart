@@ -8,6 +8,7 @@ import '../products/products_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../widgets/keep_alive_page.dart';
+import '../../widgets/cart_icon_button.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -41,13 +42,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _pageController.dispose();
-    super.dispose();
     _searchController.dispose();
     _searchQuery.dispose();
+    super.dispose();
   }
 
   // Same order as the tabs below
-  final _titles = const ['Categories', 'Products', 'Customers', 'Home'];
+  final _titles = const ['Home', 'Categories', 'Products', 'Customers'];
   late final _screens = [
     const KeepAlivePage(child: DashboardScreen()),
     KeepAlivePage(child: CategoriesScreen(searchQuery: _searchQuery)),
@@ -114,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: (_isSearching && _currentIndex == 0)
+        title: (_isSearching && _currentIndex == 1)
             ? TextField(
           controller: _searchController,
           autofocus: true,
@@ -130,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
         )
             : Text(_titles[_currentIndex]), // changes with the tab
         actions: [
-          if (_currentIndex == 0)
+          if (_currentIndex == 1)
             IconButton(
               icon: Icon(_isSearching ? Icons.close : Icons.search),
               onPressed: _toggleSearch,
@@ -175,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
         controller: _pageController,
         onPageChanged: (index) {
           setState(() => _currentIndex = index);
-          if (index != 0 && _isSearching) _closeSearch();
+          if (index != 1 && _isSearching) _closeSearch();
         },
         children: _screens,
       ),

@@ -6,10 +6,7 @@ import '../core/storage/token_storage.dart';
 class AuthService {
   final _api = ApiClient();
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     final body = await _api.post(
       ApiConstants.login,
       body: {'email': email, 'password': password},
@@ -46,7 +43,8 @@ class AuthService {
   // Looks for the token in the most common places of the response
   String? _findToken(Map<String, dynamic> body) {
     final data = body['data'];
-    final token = body['token'] ??
+    final token =
+        body['token'] ??
         body['access_token'] ??
         (data is Map ? (data['token'] ?? data['access_token']) : null);
     return token?.toString();

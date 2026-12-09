@@ -114,8 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     enabled: !_isLoading,
                     onChanged: (_) => _clearFieldError('email'),
                     validator: (value) =>
-                    _fieldErrors['email'] ??
-                        Validators.required(value, 'Email is required'),
+                    _fieldErrors['email'] ,
                   ),
                   const SizedBox(height: 20),
                   AppTextField(
