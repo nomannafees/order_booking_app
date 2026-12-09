@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/constants/app_colors.dart';
 import '../models/customer_model.dart';
 
@@ -6,6 +7,23 @@ class CustomerTile extends StatelessWidget {
   final CustomerModel customer;
 
   const CustomerTile({super.key, required this.customer});
+
+  // Opens the phone dialer with the number already typed in
+  Future<void> _callNumber(BuildContext context) async {
+    // Keep only digits and +
+    final number = customer.phone.replaceAll(RegExp(r'[^0-9+]'), '');
+
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri(scheme: 'tel', path: number));
+    } catch (_) {}
+
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the phone dialer')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,11 +34,11 @@ class CustomerTile extends StatelessWidget {
           _CodeAvatar(code: customer.code),
           const SizedBox(width: 12),
 
-          // Name, phone, area and address
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 1. Name
                 Text(
                   customer.name,
                   maxLines: 2,
@@ -30,23 +48,37 @@ class CustomerTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 2,
-                  children: [
-                    if (customer.phone.isNotEmpty)
-                      _InfoText(icon: Icons.phone_outlined, text: customer.phone),
-                    if (customer.area.isNotEmpty)
-                      _InfoText(icon: Icons.map_outlined, text: customer.area),
-                  ],
-                ),
+
+                // 2. Address
                 if (customer.address.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   _InfoText(
                     icon: Icons.location_on_outlined,
                     text: customer.address,
                     maxLines: 2,
+                  ),
+                ],
+
+                // 3. Area and phone number on one line
+                if (customer.area.isNotEmpty || customer.phone.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      if (customer.area.isNotEmpty)
+                        Flexible(
+                          child: _InfoText(
+                            icon: Icons.map_outlined,
+                            text: customer.area,
+                          ),
+                        ),
+                      if (customer.area.isNotEmpty && customer.phone.isNotEmpty)
+                        const SizedBox(width: 16),
+                      if (customer.phone.isNotEmpty)
+                        _PhoneLink(
+                          phone: customer.phone,
+                          onTap: () => _callNumber(context),
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -67,7 +99,7 @@ class CustomerTile extends StatelessWidget {
                 customer.openingBalance,
                 style: const TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w900,
                   color: AppColors.primaryDark,
                 ),
               ),
@@ -142,6 +174,41 @@ class _InfoText extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// Phone number in green that opens the dialer when tapped
+class _PhoneLink extends StatelessWidget {
+  final String phone;
+  final VoidCallback onTap;
+
+  const _PhoneLink({required this.phone, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4), // bigger tap area
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.phone, size: 17, color: AppColors.primaryDark),
+
+            const SizedBox(width: 4),
+            Text(
+              phone,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textGrey,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

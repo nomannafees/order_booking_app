@@ -5,12 +5,14 @@ class GradientButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
+  final double? width;
 
   const GradientButton({
     super.key,
     required this.text,
     required this.onPressed,
     this.isLoading = false,
+    this.width,
   });
 
   @override
@@ -20,7 +22,8 @@ class GradientButton extends StatelessWidget {
     return Opacity(
       opacity: disabled && !isLoading ? 0.6 : 1,
       child: Container(
-        height: 56,
+        width: width ?? double.infinity,
+        height: 48,
         decoration: BoxDecoration(
           gradient: AppColors.primaryGradient,
           borderRadius: BorderRadius.circular(16),
