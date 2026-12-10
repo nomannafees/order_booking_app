@@ -139,8 +139,8 @@ class _CodeAvatar extends StatelessWidget {
           code.isEmpty ? '#' : code,
           style: const TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textGrey,
           ),
         ),
       ),

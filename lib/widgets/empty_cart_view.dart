@@ -141,7 +141,7 @@ class _EmptyCartViewState extends State<EmptyCartView>
               SizedBox(
                 width: 240,
                 child: GradientButton(
-                  text: 'Continue Shopping',
+                  text: 'Continue Ordering',
                   onPressed: widget.onContinue,
                 ),
               ),

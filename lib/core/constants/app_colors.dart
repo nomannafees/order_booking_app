@@ -9,7 +9,7 @@ class AppColors {
 
   static const Color textDark = Color(0xFF1C1B1F);
   static const Color textGrey = Color(0xFF6B7280);
-  static const Color border = Color(0xFFE5E7EB);
+  static const Color border = Color(0xFF14D79B);
   static const Color error = Color(0xFFB3261E);
 
   static const LinearGradient primaryGradient = LinearGradient(

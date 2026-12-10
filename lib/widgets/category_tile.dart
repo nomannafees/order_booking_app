@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/constants/app_colors.dart';
 import '../models/category_model.dart';
 import 'app_network_image.dart';
 
@@ -16,7 +17,8 @@ class CategoryTile extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Theme.of(context).dividerColor),
+          color: Theme.of(context).colorScheme.surface,
+          // border: Border.all(color: AppColors.primaryDark.withValues(alpha: 0.12)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
