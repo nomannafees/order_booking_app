@@ -6,6 +6,7 @@ import '../../widgets/category_tile.dart';
 import '../../widgets/error_view.dart';
 import 'category_products_screen.dart';
 import '../../widgets/customer_banner.dart';
+import '../../widgets/skeletons.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
@@ -58,7 +59,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
   Widget _buildContent() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const CategoryGridShimmer();
     }
 
     if (_error != null) {

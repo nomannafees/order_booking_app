@@ -5,6 +5,7 @@ import '../../models/customer_model.dart';
 import '../../services/customer_service.dart';
 import '../../widgets/customer_tile.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/skeletons.dart';
 
 class CustomersScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
@@ -136,10 +137,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
   // The last row of the list
   Widget _buildFooter() {
     if (_isLoadingMore) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const CustomerMoreShimmer();
     }
     if (_loadMoreFailed) {
       return TextButton(
@@ -153,7 +151,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const CustomerListShimmer();
     }
 
     if (_error != null) {

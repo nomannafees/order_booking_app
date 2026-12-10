@@ -107,6 +107,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Used by the dashboard shortcuts to switch tabs
+  void _openTab(int index) {
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -119,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Same order as the tabs below
   final _titles = const ['Home', 'Categories', 'Products', 'Customers'];
   late final _screens = [
-    const KeepAlivePage(child: DashboardScreen()),
+    KeepAlivePage(child: DashboardScreen(onOpenTab: _openTab)),
     KeepAlivePage(child: CategoriesScreen(searchQuery: _searchQuery)),
     const KeepAlivePage(child: ProductsScreen()),
     KeepAlivePage(

@@ -1,0 +1,50 @@
+const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+// 48250 -> "48,250"
+String formatAmount(num value) {
+  final text = value.round().toString();
+  final buffer = StringBuffer();
+
+  for (var i = 0; i < text.length; i++) {
+    if (i > 0 && (text.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(text[i]);
+  }
+  return buffer.toString();
+}
+
+// 32000 -> "32k", 1500 -> "1.5k", 800 -> "800"
+String formatCompact(double value) {
+  if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+  if (value >= 1000) {
+    final k = value / 1000;
+    return '${k.toStringAsFixed(k >= 10 ? 0 : 1)}k';
+  }
+  return value.round().toString();
+}
+
+// "Good morning", "Good afternoon" or "Good evening"
+String greeting() {
+  final hour = DateTime.now().hour;
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+// "Wed, 9 Dec"
+String todayText() {
+  final now = DateTime.now();
+  return '${weekdayLabels[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}';
+}
+
+// "Just now", "5 min ago", "2 h ago" or "9 Dec"
+String timeAgo(DateTime time) {
+  final diff = DateTime.now().difference(time);
+  if (diff.inMinutes < 1) return 'Just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+  if (diff.inHours < 24) return '${diff.inHours} h ago';
+  return '${time.day} ${_months[time.month - 1]}';
+}

@@ -8,6 +8,7 @@ import '../../models/user_model.dart';
 import '../../services/profile_service.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/settings_tile.dart';
+import '../../widgets/skeletons.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -197,7 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: _error != null
           ? _buildError()
           : _user == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const SettingsShimmer()
           : ListView(
           
         padding: const EdgeInsets.only(bottom: 32),

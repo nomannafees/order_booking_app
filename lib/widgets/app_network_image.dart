@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
-
+import 'app_shimmer.dart';
 class AppNetworkImage extends StatelessWidget {
   final String? url;
   final double size;
@@ -33,6 +33,10 @@ class AppNetworkImage extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child; // finished loading
+          return AppShimmer(child: ShimmerBox(width: size, height: size, radius: 0));
+        },
         errorBuilder: (_, __, ___) => _placeholder(),
       ),
     );

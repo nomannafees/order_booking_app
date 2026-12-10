@@ -9,6 +9,7 @@ import '../../widgets/cart_icon_button.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/product_tile.dart';
 import '../../widgets/customer_banner.dart';
+import '../../widgets/skeletons.dart';
 
 class CategoryProductsScreen extends StatefulWidget {
   final CategoryModel category;
@@ -115,7 +116,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const ProductListShimmer();
     }
 
     if (_error != null) {

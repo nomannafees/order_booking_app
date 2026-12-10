@@ -9,6 +9,7 @@ import '../../widgets/confirm_dialog.dart';
 import '../../core/cart/order_controller.dart';
 import '../../models/order_model.dart';
 import '../../widgets/customer_picker_sheet.dart';
+import '../../widgets/empty_cart_view.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -171,7 +172,7 @@ class CartScreen extends StatelessWidget {
             ],
           ),
           body: items.isEmpty
-              ? const Center(child: Text('Your cart is empty'))
+              ? EmptyCartView(onContinue: () => Navigator.pop(context))
               : ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: items.length,
