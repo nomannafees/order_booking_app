@@ -31,26 +31,35 @@ class _HomeScreenState extends State<HomeScreen> {
   final _searchQuery = ValueNotifier<String>('');
 
   final _customerSearch = ValueNotifier<String>('');
+  final _productSearch = ValueNotifier<String>('');
 
 // Tabs that have a search icon: Categories (1) and Customers (3)
-  bool get _hasSearch => _currentIndex == 1 || _currentIndex == 3;
+  bool get _hasSearch => _currentIndex != 0;
 
   Future<void> _onBackPressed(bool didPop, Object? result) async {
     if (didPop) return;
 
-    // Nothing to lose, so just exit
-    final count = cartController.count;
-    if (count == 0) {
-      SystemNavigator.pop();
+    // 1. The search box is open: close it first
+    if (_isSearching) {
+      _closeSearch();
       return;
     }
+
+    // 2. On any tab except Home: go back to Home first
+    if (_currentIndex != 0) {
+      _openTab(0);
+      return;
+    }
+
+    // 3. On Home: ask before leaving the app
+    final count = cartController.count;
 
     final exit = await showConfirmDialog(
       context,
       title: 'Exit app?',
-      message: 'Your cart has $count product${count == 1
-          ? ''
-          : 's'} that will be lost.',
+      message: count > 0
+          ? 'Your cart has $count product${count == 1 ? '' : 's'} that will be lost.'
+          : 'Are you sure you want to exit the app?',
       confirmText: 'Exit',
       icon: Icons.exit_to_app,
       isDanger: true,
@@ -59,24 +68,32 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
 // Sends the typed text to the tab that is open
-  void _onSearchChanged(String value) {
-    if (_currentIndex == 1) _searchQuery.value = value;
-    if (_currentIndex == 3) _customerSearch.value = value;
+  String get _searchHint {
+    if (_currentIndex == 1) return 'Search categories...';
+    if (_currentIndex == 2) return 'Search products...';
+    return 'Search customers...';
   }
 
-  void _toggleSearch() {
-    if (_isSearching) {
-      _closeSearch();
-    } else {
-      setState(() => _isSearching = true);
-    }
+// Sends the typed text to the tab that is open
+  void _onSearchChanged(String value) {
+    if (_currentIndex == 1) _searchQuery.value = value;
+    if (_currentIndex == 2) _productSearch.value = value;
+    if (_currentIndex == 3) _customerSearch.value = value;
   }
 
   void _closeSearch() {
     _searchController.clear();
     _searchQuery.value = '';
     _customerSearch.value = '';
+    _productSearch.value = '';
     setState(() => _isSearching = false);
+  }
+  void _toggleSearch() {
+    if (_isSearching) {
+      _closeSearch();
+    } else {
+      setState(() => _isSearching = true);
+    }
   }
 
   // A customer tile was tapped: select the customer and go to Categories
@@ -122,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchController.dispose();
     _searchQuery.dispose();
     _customerSearch.dispose();
+    _productSearch.dispose();
     super.dispose();
   }
 
@@ -130,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final _screens = [
     KeepAlivePage(child: DashboardScreen(onOpenTab: _openTab)),
     KeepAlivePage(child: CategoriesScreen(searchQuery: _searchQuery)),
-    const KeepAlivePage(child: ProductsScreen()),
+    KeepAlivePage(child: ProductsScreen(searchQuery: _productSearch)),
     KeepAlivePage(
       child: CustomersScreen(
         searchQuery: _customerSearch,
@@ -138,6 +156,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     ),
   ];
+
+
 
   Future<void> _logout() async {
     final count = cartController.count;
@@ -222,9 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
               autofocus: true,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: _currentIndex == 1
-                    ? 'Search categories...'
-                    : 'Search customers...',
+                hintText: _searchHint,
                 filled: false,
                 contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,

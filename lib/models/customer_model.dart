@@ -16,7 +16,8 @@ class CustomerModel {
     required this.address,
     required this.openingBalance,
   });
-
+// Balance as a number, used by the "With balance" filter
+  double get balance => double.tryParse(openingBalance) ?? 0;
   factory CustomerModel.fromJson(Map<String, dynamic> json) {
     // "area" can be null, a text, or an object with a name
     final area = json['area'];

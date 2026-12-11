@@ -9,6 +9,7 @@ Future<bool> showConfirmDialog(
       required String confirmText,
       IconData icon = Icons.help_outline,
       bool isDanger = false, // red button for risky actions
+      bool showCancel = true, // set to false for a message with only one button
     }) async {
   final color = isDanger ? AppColors.error : AppColors.primary;
 
@@ -38,6 +39,7 @@ Future<bool> showConfirmDialog(
       actionsAlignment: MainAxisAlignment.center,
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       actions: [
+        if (showCancel)
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
           child: const Text(

@@ -121,3 +121,25 @@ List<dynamic> listFromResponse(Map<String, dynamic> body) {
   if (body['categories'] is List) return body['categories'] as List;
   return [];
 }
+// Does the server have another page after this one?
+bool hasMorePages(Map<String, dynamic> body, int page, int received) {
+  // Laravel puts the info in the body, in body["data"], or in body["meta"]
+  final sources = <Map>[body];
+  final data = body['data'];
+  final meta = body['meta'];
+  if (data is Map) sources.add(data);
+  if (meta is Map) sources.add(meta);
+
+  for (final source in sources) {
+    if (source.containsKey('next_page_url')) {
+      return source['next_page_url'] != null;
+    }
+    if (source['last_page'] != null) {
+      final lastPage = int.tryParse('${source['last_page']}') ?? page;
+      return page < lastPage;
+    }
+  }
+
+  // No pagination info found: keep going until a page comes back empty
+  return received > 0;
+}

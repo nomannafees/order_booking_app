@@ -10,6 +10,7 @@ import '../../core/cart/order_controller.dart';
 import '../../models/order_model.dart';
 import '../../widgets/customer_picker_sheet.dart';
 import '../../widgets/empty_cart_view.dart';
+import '../../widgets/stock_check.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -21,10 +22,11 @@ class CartScreen extends StatelessWidget {
       title: item.product.name,
       current: item.quantity,
     );
+    if (newQuantity == null || !context.mounted) return;
 
-    if (newQuantity != null) {
-      cartController.add(item.product, newQuantity); // updates the quantity
-    }
+    // Do not allow more than the stock
+    final allowed = await checkStock(context, item.product, newQuantity);
+    if (allowed != null) cartController.add(item.product, allowed);
   }
 
   // Opens the customer list and stores the choice

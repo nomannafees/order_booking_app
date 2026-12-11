@@ -55,6 +55,23 @@ class ProductListShimmer extends StatelessWidget {
   }
 }
 
+// Bottom of the products list while the next page loads
+class ProductMoreShimmer extends StatelessWidget {
+  const ProductMoreShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const AppShimmer(
+      child: Column(
+        children: [
+          _ProductRowSkeleton(),
+          _ProductRowSkeleton(),
+        ],
+      ),
+    );
+  }
+}
+
 class _ProductRowSkeleton extends StatelessWidget {
   const _ProductRowSkeleton();
 

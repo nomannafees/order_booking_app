@@ -20,6 +20,7 @@ class ApiConstants {
   static const String user  = '$baseUrl/auth/user';
   static const String category  = '$baseUrl/categories';
   static const String customers  = '$baseUrl/customers';
+  static const String products  = '$baseUrl/products';
   static String categoryProducts(String categoryId) =>
       '$baseUrl/category/$categoryId/products';
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/customer_model.dart';
 import '../../services/customer_service.dart';
+import '../../widgets/app_filter_chip.dart';
 import '../../widgets/customer_tile.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/skeletons.dart';
@@ -28,6 +29,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   final List<CustomerModel> _customers = [];
   String _search = ''; // the search text currently applied
+  bool _withBalanceOnly = false; // the filter
   int _nextPage = 1; // the page we will load next
   bool _hasMore = true; // does the server have more pages?
 
@@ -52,7 +54,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
     super.dispose();
   }
 
-  // Runs when the user types in the app bar search box
+  // The customers shown: all of them, or only those with a balance
+  List<CustomerModel> get _visibleCustomers => _withBalanceOnly
+      ? _customers.where((c) => c.balance != 0).toList()
+      : _customers;
+
+  String get _emptyText {
+    final what = _withBalanceOnly ? 'customers with a balance' : 'customers';
+    return _search.isEmpty ? 'No $what found' : 'No $what found for "$_search"';
+  }
+
+  // Runs when the user types in the search box
   void _onSearchChanged() {
     _debounce?.cancel(); // restart the wait while the user is still typing
 
@@ -64,10 +76,18 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
       setState(() {
         _search = text;
-        _isLoading = true; // show the loader
+        _isLoading = true; // show the shimmer
       });
       _loadFirstPage();
     });
+  }
+
+  void _setBalanceOnly(bool value) {
+    if (value == _withBalanceOnly) return;
+
+    setState(() => _withBalanceOnly = value);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    _fillScreen();
   }
 
   // Load the next page when the user is close to the bottom
@@ -76,6 +96,18 @@ class _CustomersScreenState extends State<CustomersScreen> {
     if (position.pixels >= position.maxScrollExtent - 300 && !_loadMoreFailed) {
       _loadMore();
     }
+  }
+
+  // A filter can leave the list too short to scroll. In that case keep
+  // loading pages until the list fills the screen or there are no more pages.
+  void _fillScreen() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_hasMore || _loadMoreFailed) return;
+
+      final isShort = !_scrollController.hasClients ||
+          _scrollController.position.maxScrollExtent <= 0;
+      if (isShort) _loadMore();
+    });
   }
 
   // Page 1 of the current search. Also used by pull-to-refresh.
@@ -95,6 +127,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
         _loadMoreFailed = false;
         _error = null;
       });
+      _fillScreen();
     } on ApiException catch (e) {
       if (!mounted || term != _search) return;
       setState(() => _error = e.message);
@@ -126,6 +159,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
         _hasMore = page.hasMore;
         _nextPage++;
       });
+      _fillScreen();
     } catch (_) {
       if (!mounted || term != _search) return;
       setState(() => _loadMoreFailed = true);
@@ -136,9 +170,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   // The last row of the list
   Widget _buildFooter() {
-    if (_isLoadingMore) {
-      return const CustomerMoreShimmer();
-    }
+    if (_isLoadingMore) return const CustomerMoreShimmer();
+
     if (_loadMoreFailed) {
       return TextButton(
         onPressed: _loadMore,
@@ -148,11 +181,29 @@ class _CustomersScreenState extends State<CustomersScreen> {
     return const SizedBox(height: 16);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const CustomerListShimmer();
-    }
+  Widget _buildFilterBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Row(
+        children: [
+          AppFilterChip(
+            label: 'All',
+            selected: !_withBalanceOnly,
+            onTap: () => _setBalanceOnly(false),
+          ),
+          const SizedBox(width: 8),
+          AppFilterChip(
+            label: 'With balance',
+            selected: _withBalanceOnly,
+            onTap: () => _setBalanceOnly(true),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_isLoading) return const CustomerListShimmer();
 
     if (_error != null) {
       return ErrorView(
@@ -167,14 +218,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
       );
     }
 
-    if (_customers.isEmpty) {
-      return Center(
-        child: Text(
-          _search.isEmpty
-              ? 'No customers found'
-              : 'No customers found for "$_search"',
-        ),
-      );
+    final customers = _visibleCustomers;
+
+    if (customers.isEmpty) {
+      if (_loadMoreFailed) {
+        return ErrorView(
+          message: 'Could not load more customers.',
+          onRetry: _loadMore,
+        );
+      }
+      if (_hasMore) return const CustomerListShimmer(); // still looking
+      return Center(child: Text(_emptyText));
     }
 
     return RefreshIndicator(
@@ -185,11 +239,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(vertical: 8),
         // One extra row at the end for the loader, while more pages exist
-        itemCount: _customers.length + (_hasMore ? 1 : 0),
+        itemCount: customers.length + (_hasMore ? 1 : 0),
         separatorBuilder: (_, __) => const Divider(height: 1, indent: 84),
         itemBuilder: (_, index) {
-          if (index == _customers.length) return _buildFooter();
-          final customer = _customers[index];
+          if (index == customers.length) return _buildFooter();
+
+          final customer = customers[index];
           return CustomerTile(
             customer: customer,
             onTap: widget.onCustomerTap == null
@@ -198,6 +253,16 @@ class _CustomersScreenState extends State<CustomersScreen> {
           );
         },
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _buildFilterBar(),
+        Expanded(child: _buildContent()),
+      ],
     );
   }
 }

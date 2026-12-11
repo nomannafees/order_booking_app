@@ -10,6 +10,7 @@ import '../../widgets/error_view.dart';
 import '../../widgets/product_tile.dart';
 import '../../widgets/customer_banner.dart';
 import '../../widgets/skeletons.dart';
+import '../../widgets/cart_message.dart';
 
 class CategoryProductsScreen extends StatefulWidget {
   final CategoryModel category;
@@ -72,47 +73,47 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
     });
   }
 
-  void _addToCart(ProductModel product, int quantity) {
-    cartController.add(product, quantity);
-
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.primaryDark,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        duration: const Duration(seconds: 2),
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Added to cart',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    '$quantity × ${product.name}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // void _addToCart(ProductModel product, int quantity) {
+  //   cartController.add(product, quantity);
+  //
+  //   ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     SnackBar(
+  //       behavior: SnackBarBehavior.floating,
+  //       backgroundColor: AppColors.primaryDark,
+  //       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+  //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  //       duration: const Duration(seconds: 2),
+  //       content: Row(
+  //         children: [
+  //           const Icon(Icons.check_circle, color: Colors.white),
+  //           const SizedBox(width: 12),
+  //           Expanded(
+  //             child: Column(
+  //               mainAxisSize: MainAxisSize.min,
+  //               crossAxisAlignment: CrossAxisAlignment.start,
+  //               children: [
+  //                 const Text(
+  //                   'Added to cart',
+  //                   style: TextStyle(
+  //                     color: Colors.white,
+  //                     fontWeight: FontWeight.w700,
+  //                   ),
+  //                 ),
+  //                 Text(
+  //                   '$quantity × ${product.name}',
+  //                   maxLines: 1,
+  //                   overflow: TextOverflow.ellipsis,
+  //                   style: const TextStyle(color: Colors.white),
+  //                 ),
+  //               ],
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildBody() {
     if (_isLoading) {
@@ -155,7 +156,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
           return ProductTile(
             key: ValueKey(product.id), // keeps each tile's quantity
             product: product,
-            onAddToCart: (quantity) => _addToCart(product, quantity),
+            onAddToCart: (quantity) => addToCartWithMessage(context, product, quantity),
           );
         },
       ),

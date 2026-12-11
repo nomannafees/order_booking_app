@@ -3,6 +3,7 @@ import '../core/constants/app_colors.dart';
 import '../models/product_model.dart';
 import 'app_network_image.dart';
 import 'quantity_sheet.dart';
+import 'stock_check.dart';
 
 class ProductTile extends StatefulWidget {
   final ProductModel product;
@@ -21,17 +22,24 @@ class ProductTile extends StatefulWidget {
 class _ProductTileState extends State<ProductTile> {
   int _quantity = 1; // default quantity
 
+  // Checks the stock, then adds to the cart with the allowed quantity
+  Future<void> _addToCart(int quantity) async {
+    final allowed = await checkStock(context, widget.product, quantity);
+    if (allowed == null || !mounted) return; // cancelled or out of stock
+
+    setState(() => _quantity = allowed); // shows the corrected quantity
+    widget.onAddToCart(allowed);
+  }
+
   Future<void> _editQuantity() async {
     final newQuantity = await showQuantitySheet(
       context,
       title: widget.product.name,
       current: _quantity,
     );
-
     if (newQuantity == null || !mounted) return;
 
-    setState(() => _quantity = newQuantity);
-    widget.onAddToCart(newQuantity); // Update adds to cart automatically
+    await _addToCart(newQuantity); // Update adds to the cart automatically
   }
 
   @override
@@ -83,7 +91,17 @@ class _ProductTileState extends State<ProductTile> {
                         fontWeight: FontWeight.w600,
                         color: AppColors.primaryDark,
                       ),
+
                     ),
+                    if (product.inStock != null)
+                      Text(
+                        product.inStock! > 0 ? 'In stock: ${product.inStock}' : 'Out of stock',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: product.inStock! > 0 ? AppColors.primary : AppColors.error,
+                        ),
+                      ),
                   ],
                 ),
               ],
@@ -96,7 +114,7 @@ class _ProductTileState extends State<ProductTile> {
           const SizedBox(width: 8),
 
           // Add to cart button
-          _CartButton(onTap: () => widget.onAddToCart(_quantity)),
+          _CartButton(onTap: () => _addToCart(_quantity)),
         ],
       ),
     );
