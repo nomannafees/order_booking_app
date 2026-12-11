@@ -20,6 +20,18 @@ class AppTheme {
         error: AppColors.error,
       ),
       scaffoldBackgroundColor: Colors.white,
+      appBarTheme:  AppBarTheme(
+        backgroundColor: AppColors.primary.withAlpha(25),
+        surfaceTintColor: Colors.transparent, // removes the green tint
+        elevation: 0,
+        scrolledUnderElevation: 0, // no color change when the list scrolls under it
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.primary.withAlpha(25),
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        indicatorColor: AppColors.primary.withValues(alpha: 0.15),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
@@ -45,6 +57,18 @@ class AppTheme {
         primary: AppColors.primary,
       ),
       scaffoldBackgroundColor: const Color(0xFF121212),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF1E1E1E),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFF1E1E1E),
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        indicatorColor: AppColors.primary.withValues(alpha: 0.25),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: const Color(0xFF1E1E1E),

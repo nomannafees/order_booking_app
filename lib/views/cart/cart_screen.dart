@@ -88,42 +88,55 @@ class CartScreen extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
+    final count = cartController.count;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(top: BorderSide(color: AppColors.primaryDark, width: 2)),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
+          ),
+        ],
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
           child: Row(
             children: [
-              GradientButton(
-                  width: 150,
-                  text: 'Confirm ',
-                  onPressed: () => _finalBill(context),
-                ),
-
-              const SizedBox(width: 75),
-
+              // Total on the left
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Total',
-                    style: TextStyle(fontSize: 14, color: AppColors.textGrey),
+                  Text(
+                    'Total • $count product${count == 1 ? '' : 's'}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textGrey,
+                    ),
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     cartController.totalPrice.toStringAsFixed(2),
                     style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
                     ),
                   ),
                 ],
               ),
+              const SizedBox(width: 20),
 
+              // The button fills the rest of the row
+              Expanded(
+                child: _FinalBillButton(onTap: () => _finalBill(context)),
+              ),
             ],
           ),
         ),
@@ -191,6 +204,52 @@ class CartScreen extends StatelessWidget {
           bottomNavigationBar: items.isEmpty ? null : _buildBottomBar(context),
         );
       },
+    );
+  }
+}
+
+class _FinalBillButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _FinalBillButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 54,
+      decoration: BoxDecoration(
+        gradient: AppColors.primaryGradient,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Final Bill',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(width: 8),
+              Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 22),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

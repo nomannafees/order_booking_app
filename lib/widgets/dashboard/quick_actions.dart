@@ -78,16 +78,17 @@ class _ActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Badge(
-                  isLabelVisible: badge > 0,
-                  label: Text('$badge'),
+              Badge(
+                isLabelVisible: badge > 0,
+                label: Text('$badge'),
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center, // keeps the icon centered
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   child: Icon(icon, color: color, size: 26),
                 ),
               ),
