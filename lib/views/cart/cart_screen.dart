@@ -11,6 +11,8 @@ import '../../models/order_model.dart';
 import '../../widgets/customer_picker_sheet.dart';
 import '../../widgets/empty_cart_view.dart';
 import '../../widgets/stock_check.dart';
+import '../../core/network/api_exception.dart';
+import '../../services/order_service.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -56,15 +58,45 @@ class CartScreen extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
 
-    // Save the order as a new record for this customer
     final order = OrderModel(
       customer: customer,
       items: cartController.items,
       total: cartController.totalPrice,
       createdAt: DateTime.now(),
     );
+
+    // Loading circle that blocks taps while the order is being sent
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
+
+    try {
+      await OrderService().placeOrder(order);
+    } on ApiException catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // close the loading circle
+      _showError(
+        context,
+        e.fieldErrors.isNotEmpty ? e.fieldErrors.values.first : e.message,
+      );
+      return; // the cart stays as it is, so the user can try again
+    } catch (_) {
+      if (!context.mounted) return;
+      Navigator.pop(context);
+      _showError(context, 'Could not send the order. Please try again.');
+      return;
+    }
+
+    if (!context.mounted) return;
+    Navigator.pop(context); // close the loading circle
+
+    // Saved on the server, so keep it in the app's list as well
     orderController.add(order);
-    debugPrint('New order: ${order.toJson()}'); // what we will post to the API later
 
     Navigator.pushAndRemoveUntil(
       context,
@@ -74,6 +106,14 @@ class CartScreen extends StatelessWidget {
           (route) => route.isFirst,
     );
     cartController.clear();
+  }
+
+  void _showError(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.error),
+      );
   }
 
   Future<void> _removeItem(BuildContext context, CartItem item) async {

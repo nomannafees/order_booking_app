@@ -15,17 +15,23 @@ class OrderModel {
   });
 
   // The shape we will send to the API later (rename the keys to match it)
-  Map<String, dynamic> toJson() => {
-    'customer_id': customer.id,
-    'total': total,
-    'created_at': createdAt.toIso8601String(),
+  // The exact body the order-booking API expects
+  Map<String, dynamic> toApiJson({required String bookerId}) => {
+    'customer_id': _asNumber(customer.id),
+    'booker_id': _asNumber(bookerId),
+    'sale_date': createdAt.toIso8601String().substring(0, 10), // 2026-12-11
+    'pay': 0,
+    'total_discount': 0,
     'items': items
         .map((item) => {
-      'product_id': item.product.id,
+      'product_id': _asNumber(item.product.id),
       'quantity': item.quantity,
       'price': item.product.price,
-      'total': item.total,
+      'discount': 0,
     })
         .toList(),
   };
+
+  // Ids are text inside the app, but the API wants numbers
+  static Object _asNumber(String value) => int.tryParse(value) ?? value;
 }
