@@ -9,6 +9,7 @@ import '../../services/profile_service.dart';
 import '../../widgets/profile_avatar.dart';
 import '../../widgets/settings_tile.dart';
 import '../../widgets/skeletons.dart';
+import 'about_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -291,8 +292,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           SettingsTile(
             icon: Icons.info_outline,
-            title: 'About',
-            onTap: () => _comingSoon('About'),
+            title: 'About Us',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AboutScreen()),
+            ),
           ),
         ],
       ),

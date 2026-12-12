@@ -47,7 +47,7 @@ class _ProductTileState extends State<ProductTile> {
     final product = widget.product;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           // Product image
@@ -77,12 +77,26 @@ class _ProductTileState extends State<ProductTile> {
                   spacing: 14,
                   runSpacing: 2,
                   children: [
-                    Text(
-                      'Packing: ${product.unitInPacking}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textGrey,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Packing: ${product.unitInPacking}, ',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (product.inStock != null)
+                          Text(
+                            product.inStock! > 0 ? 'Stock:${product.inStock}' : 'Stock:0',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: product.inStock! > 0 ? AppColors.primary : AppColors.error,
+                            ),
+                          ),
+                      ],
                     ),
                     Text(
                       'Price: ${product.salePrice}',
@@ -93,15 +107,7 @@ class _ProductTileState extends State<ProductTile> {
                       ),
 
                     ),
-                    if (product.inStock != null)
-                      Text(
-                        product.inStock! > 0 ? 'In stock: ${product.inStock}' : 'Out of stock',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: product.inStock! > 0 ? AppColors.primary : AppColors.error,
-                        ),
-                      ),
+
                   ],
                 ),
               ],
@@ -134,13 +140,13 @@ class _QuantityBox extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        constraints: const BoxConstraints(minWidth: 56),
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        constraints: const BoxConstraints(minWidth: 46),
+        height: 35,
+        padding: const EdgeInsets.symmetric(horizontal: 0),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          color: AppColors.primary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primary, width: 1.2),
+          // border: Border.all(color: AppColors.primary, width: 1.2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -171,17 +177,17 @@ class _CartButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 44,
-      height: 44,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
-        gradient: AppColors.primaryGradient,
+        color: AppColors.primary.withValues(alpha: 0.1),
         shape: BoxShape.circle,
         boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
+          // BoxShadow(
+          //   color: AppColors.primary.withValues(alpha: 0.3),
+          //   blurRadius: 8,
+          //   // offset: const Offset(0, 3),
+          // ),
         ],
       ),
       child: Material(
@@ -192,7 +198,7 @@ class _CartButton extends StatelessWidget {
           onTap: onTap,
           child: const Icon(
             Icons.add_shopping_cart,
-            color: Colors.white,
+            color: AppColors.primary,
             size: 22,
           ),
         ),

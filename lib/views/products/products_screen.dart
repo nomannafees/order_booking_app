@@ -27,7 +27,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   final List<ProductModel> _products = [];
   String _search = ''; // the search text currently applied
-  bool _inStockOnly = false; // the filter
+  bool _inStockOnly = true; // the filter
   int _nextPage = 1; // the page we will load next
   bool _hasMore = true; // does the server have more pages?
 
@@ -53,9 +53,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   // The products shown: all of them, or only those in stock
-  List<ProductModel> get _visibleProducts => _inStockOnly
-      ? _products.where((p) => (p.inStock ?? 0) > 0).toList()
-      : _products;
+  // What goes after ?search= : the typed text, or "all" when All is selected.
+  // Empty means no search parameter (the server then sends in-stock products).
+  String get _apiSearch =>
+      _search.isNotEmpty ? _search : (_inStockOnly ? '' : 'all');
 
   String get _emptyText {
     final what = _inStockOnly ? 'in-stock products' : 'products';
@@ -83,9 +84,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   void _setInStockOnly(bool value) {
     if (value == _inStockOnly) return;
 
-    setState(() => _inStockOnly = value);
+    setState(() {
+      _inStockOnly = value;
+      _error = null;
+      _isLoading = true; // the server decides what is shown, so reload
+    });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    _fillScreen();
+    _loadFirstPage();
   }
 
   // Load the next page when the user is close to the bottom
@@ -108,13 +113,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
     });
   }
 
-  // Page 1 of the current search. Also used by pull-to-refresh.
+  // Page 1 of the current search and filter. Also used by pull-to-refresh.
   Future<void> _loadFirstPage() async {
-    final term = _search; // remember which search this request is for
+    final term = _apiSearch; // remember which request this is for
 
     try {
       final page = await _service.getPage(1, search: term);
-      if (!mounted || term != _search) return; // the search changed, ignore
+      if (!mounted || term != _apiSearch) return; // changed meanwhile, ignore
 
       setState(() {
         _products
@@ -127,21 +132,21 @@ class _ProductsScreenState extends State<ProductsScreen> {
       });
       _fillScreen();
     } on ApiException catch (e) {
-      if (!mounted || term != _search) return;
+      if (!mounted || term != _apiSearch) return;
       setState(() => _error = e.message);
     } catch (_) {
-      if (!mounted || term != _search) return;
+      if (!mounted || term != _apiSearch) return;
       setState(() => _error = 'Could not load products.');
     } finally {
-      if (mounted && term == _search) setState(() => _isLoading = false);
+      if (mounted && term == _apiSearch) setState(() => _isLoading = false);
     }
   }
 
-  // Page 2, 3, 4... of the current search
+  // Page 2, 3, 4... of the current search and filter
   Future<void> _loadMore() async {
     if (_isLoading || _isLoadingMore || !_hasMore) return;
 
-    final term = _search;
+    final term = _apiSearch;
 
     setState(() {
       _isLoadingMore = true;
@@ -150,7 +155,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     try {
       final page = await _service.getPage(_nextPage, search: term);
-      if (!mounted || term != _search) return;
+      if (!mounted || term != _apiSearch) return;
 
       // Keep only products we don't have yet
       final known = _products.map((p) => p.id).toSet();
@@ -163,7 +168,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       });
       _fillScreen();
     } catch (_) {
-      if (!mounted || term != _search) return;
+      if (!mounted || term != _apiSearch) return;
       setState(() => _loadMoreFailed = true);
     } finally {
       if (mounted) setState(() => _isLoadingMore = false);
@@ -207,16 +212,18 @@ class _ProductsScreenState extends State<ProductsScreen> {
       child: Row(
         children: [
           AppFilterChip(
-            label: 'All',
-            selected: !_inStockOnly,
-            onTap: () => _setInStockOnly(false),
-          ),
-          const SizedBox(width: 8),
-          AppFilterChip(
             label: 'In stock',
             selected: _inStockOnly,
             onTap: () => _setInStockOnly(true),
           ),
+          const SizedBox(width: 8),
+
+          AppFilterChip(
+            label: 'All',
+            selected: !_inStockOnly,
+            onTap: () => _setInStockOnly(false),
+          ),
+
         ],
       ),
     );
@@ -238,7 +245,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       );
     }
 
-    final products = _visibleProducts;
+    final products = _products;
 
     if (products.isEmpty) {
       if (_loadMoreFailed) {

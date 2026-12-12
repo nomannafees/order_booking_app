@@ -1,7 +1,7 @@
+
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 
-// A rounded chip used for filters (All, In stock, With balance...)
 class AppFilterChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -20,14 +20,43 @@ class AppFilterChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       showCheckmark: false,
-      selectedColor: AppColors.primary.withValues(alpha: 0.15),
-      side: BorderSide(
-        color: selected ? AppColors.primary : Theme.of(context).dividerColor,
+
+      // Reduce internal spacing
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 2,
       ),
+      labelPadding: const EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: 0,
+      ),
+
+      // Control chip height
+      visualDensity: const VisualDensity(
+        horizontal: -2,
+        vertical: -2,
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+
+      // Border
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      side: BorderSide(
+        color: AppColors.primary.withValues(alpha: 0.12),
+        width: selected ? 1.3 : 1,
+      ),
+
+      // Selected background
+      selectedColor: AppColors.primary.withValues(alpha: 0.12),
+      backgroundColor: Theme.of(context).cardColor,
+
       labelStyle: TextStyle(
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         color: selected ? AppColors.primaryDark : null,
       ),
+
       onSelected: (_) => onTap(),
     );
   }

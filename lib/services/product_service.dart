@@ -43,4 +43,32 @@ class ProductService {
       hasMore: hasMorePages(body, page, products.length),
     );
   }
+
+  // Products of one category, one page at a time.
+  // search: 'all' = every product, empty = the server's default (in stock)
+  Future<ProductPage> getCategoryPage(
+      String categoryId,
+      int page, {
+        String search = '',
+      }) async {
+    final query = {
+      'page': '$page',
+      if (search.isNotEmpty) 'search': search,
+    };
+
+    final url = Uri.parse(ApiConstants.categoryProducts(categoryId))
+        .replace(queryParameters: query)
+        .toString();
+
+    final body = await ApiClient().get(url);
+
+    final products = listFromResponse(body)
+        .map((item) => ProductModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+
+    return ProductPage(
+      products: products,
+      hasMore: hasMorePages(body, page, products.length),
+    );
+  }
 }
