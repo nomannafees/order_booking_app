@@ -20,7 +20,7 @@ class OrderModel {
     'customer_id': _asNumber(customer.id),
     'booker_id': _asNumber(bookerId),
     'sale_date': createdAt.toIso8601String().substring(0, 10), // 2026-12-11
-    'pay': 0,
+    'pay': total,
     'total_discount': 0,
     'items': items
         .map((item) => {

@@ -39,6 +39,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _onBackPressed(bool didPop, Object? result) async {
     if (didPop) return;
 
+    debugPrint('Back pressed on tab $_currentIndex'); // temporary, for testing
+
     // 1. The search box is open: close it first
     if (_isSearching) {
       _closeSearch();
