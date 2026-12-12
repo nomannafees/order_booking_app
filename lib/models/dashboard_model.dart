@@ -1,36 +1,150 @@
-class DashboardData {
-  final double todaySales;
-  final double salesChange; // percent compared with yesterday
-  final int todayOrders;
-  final int customers;
-  final int categories;
-  final List<double> weeklySales; // Monday to Sunday
+import '../core/utils/formatters.dart';
 
-  const DashboardData({
-    required this.todaySales,
-    required this.salesChange,
-    required this.todayOrders,
-    required this.customers,
-    required this.categories,
-    required this.weeklySales,
+double _toDouble(dynamic value) => double.tryParse('$value') ?? 0;
+int _toInt(dynamic value) => int.tryParse('$value') ?? 0;
+
+class RecentOrder {
+  final String invoiceNo;
+  final String customerId;
+  final String date; // "2026-12-12"
+  final double total;
+  final double paid;
+  final double remaining;
+
+  const RecentOrder({
+    required this.invoiceNo,
+    required this.customerId,
+    required this.date,
+    required this.total,
+    required this.paid,
+    required this.remaining,
   });
 
-  double get averageOrder => todayOrders == 0 ? 0 : todaySales / todayOrders;
-
-  double get weekTotal =>
-      weeklySales.fold<double>(0, (sum, value) => sum + value);
-
-  // Used when the API sends the dashboard (rename the keys to match your API)
-  factory DashboardData.fromJson(Map<String, dynamic> json) {
-    double toDouble(dynamic value) => double.tryParse('$value') ?? 0;
-
-    return DashboardData(
-      todaySales: toDouble(json['today_sales']),
-      salesChange: toDouble(json['sales_change']),
-      todayOrders: int.tryParse('${json['today_orders']}') ?? 0,
-      customers: int.tryParse('${json['customers']}') ?? 0,
-      categories: int.tryParse('${json['categories']}') ?? 0,
-      weeklySales: ((json['weekly_sales'] as List?) ?? []).map(toDouble).toList(),
+  factory RecentOrder.fromJson(Map<String, dynamic> json) {
+    return RecentOrder(
+      invoiceNo: json['invoice_no']?.toString() ?? '',
+      customerId: json['customer_id']?.toString() ?? '',
+      date: json['sale_date']?.toString() ?? '',
+      total: _toDouble(json['grand_total']),
+      paid: _toDouble(json['pay']),
+      remaining: _toDouble(json['remaining']),
     );
   }
+
+  // Paid, Partial or Unpaid, worked out from the amounts
+  String get paymentStatus {
+    if (remaining <= 0) return 'Paid';
+    if (paid > 0) return 'Partial';
+    return 'Unpaid';
+  }
+}
+
+class TopProduct {
+  final String name;
+  final double soldQty;
+  final double totalAmount;
+
+  const TopProduct({
+    required this.name,
+    required this.soldQty,
+    required this.totalAmount,
+  });
+
+  factory TopProduct.fromJson(Map<String, dynamic> json) {
+    return TopProduct(
+      name: json['name']?.toString() ?? '',
+      soldQty: _toDouble(json['sold_qty']),
+      totalAmount: _toDouble(json['total_amount']),
+    );
+  }
+}
+
+class DailySales {
+  final String date; // "2026-12-12"
+  final int orders;
+  final double sales;
+
+  const DailySales({
+    required this.date,
+    required this.orders,
+    required this.sales,
+  });
+
+  factory DailySales.fromJson(Map<String, dynamic> json) {
+    return DailySales(
+      date: json['date']?.toString() ?? '',
+      orders: _toInt(json['total_orders']),
+      sales: _toDouble(json['total_sales']),
+    );
+  }
+}
+
+class DashboardData {
+  final String month; // "2026-12"
+  final int totalOrders;
+  final double totalSales;
+  final int totalCustomers;
+  final List<RecentOrder> recentOrders;
+  final List<TopProduct> topProducts;
+  final List<DailySales> dailyReport;
+
+  const DashboardData({
+    required this.month,
+    required this.totalOrders,
+    required this.totalSales,
+    required this.totalCustomers,
+    required this.recentOrders,
+    required this.topProducts,
+    required this.dailyReport,
+  });
+
+  factory DashboardData.fromJson(Map<String, dynamic> json) {
+    final summary = json['summary'] is Map ? json['summary'] as Map : const {};
+
+    // Turns a JSON list into a list of objects
+    List<T> parse<T>(dynamic list, T Function(Map<String, dynamic>) build) {
+      if (list is! List) return [];
+      return list.whereType<Map<String, dynamic>>().map(build).toList();
+    }
+
+    return DashboardData(
+      month: json['month']?.toString() ?? '',
+      totalOrders: _toInt(summary['total_booked_orders']),
+      totalSales: _toDouble(summary['total_sales']),
+      totalCustomers: _toInt(summary['total_customers']),
+      recentOrders: parse(json['recent_orders'], RecentOrder.fromJson),
+      topProducts: parse(json['top_selling_products'], TopProduct.fromJson),
+      dailyReport: parse(json['daily_report'], DailySales.fromJson),
+    );
+  }
+
+  String get monthLabel => monthYearText(month);
+
+  double get averageOrder => totalOrders == 0 ? 0 : totalSales / totalOrders;
+
+  // Today's row in the daily report (null if today is not in this report)
+  DailySales? get today {
+    final key = dateKey(DateTime.now());
+    for (final day in dailyReport) {
+      if (day.date == key) return day;
+    }
+    return null;
+  }
+
+  // Sales of this week, Monday to Sunday (0 for days not in the report)
+  List<double> get thisWeekSales {
+    final now = DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+
+    return List.generate(7, (i) {
+      final key = dateKey(DateTime(monday.year, monday.month, monday.day + i));
+      for (final day in dailyReport) {
+        if (day.date == key) return day.sales;
+      }
+      return 0.0;
+    });
+  }
+
+  double get thisWeekTotal =>
+      thisWeekSales.fold<double>(0, (sum, value) => sum + value);
 }

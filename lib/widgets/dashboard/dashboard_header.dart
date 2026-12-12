@@ -29,7 +29,7 @@ class DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isUp = data.salesChange >= 0;
+
     final initial =
     name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase();
 
@@ -123,14 +123,14 @@ class DashboardHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Today's sales
+                // This month's sales
                 const Text(
-                  "Today's sales",
+                  "This month's sales",
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  formatAmount(data.todaySales),
+                  formatAmount(data.totalSales),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 38,
@@ -139,12 +139,9 @@ class DashboardHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                // Change compared with yesterday
+// Orders in the month
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
@@ -152,14 +149,10 @@ class DashboardHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        isUp ? Icons.arrow_upward : Icons.arrow_downward,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                      const SizedBox(width: 4),
+                      const Icon(Icons.receipt_long, size: 14, color: Colors.white),
+                      const SizedBox(width: 6),
                       Text(
-                        '${data.salesChange.abs().toStringAsFixed(1)}% vs yesterday',
+                        '${data.totalOrders} orders in ${data.monthLabel}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,

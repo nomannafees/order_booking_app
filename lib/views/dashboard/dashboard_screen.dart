@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/cart/order_controller.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/dashboard_model.dart';
 import '../../models/user_model.dart';
@@ -11,6 +13,7 @@ import '../../widgets/dashboard/dashboard_skeleton.dart';
 import '../../widgets/dashboard/quick_actions.dart';
 import '../../widgets/dashboard/recent_orders_section.dart';
 import '../../widgets/dashboard/stat_card.dart';
+import '../../widgets/dashboard/top_products_section.dart';
 import '../../widgets/dashboard/weekly_sales_chart.dart';
 import '../../widgets/error_view.dart';
 
@@ -35,7 +38,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    orderController.addListener(_load); // reload when an order is placed
     _load();
+  }
+
+  @override
+  void dispose() {
+    orderController.removeListener(_load);
+    super.dispose();
   }
 
   // The name is optional: if it fails, the dashboard still shows
@@ -59,22 +69,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _user = user;
         _error = null;
       });
+    } on ApiException catch (e) {
+      _showLoadError(e.message);
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'Could not load the dashboard.');
+      _showLoadError('Could not load the dashboard.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  Widget _sectionTitle(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-      ),
-    );
+  // First load: show the error screen. Refresh: keep the old data and tell the user.
+  void _showLoadError(String message) {
+    if (!mounted) return;
+
+    if (_data == null) {
+      setState(() => _error = message);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not refresh: $message')),
+      );
+    }
   }
 
   @override
@@ -95,6 +109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     final data = _data!;
+    final today = data.today;
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -123,20 +138,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
               StatCard(
                 icon: Icons.receipt_long_outlined,
                 label: 'Orders Today',
-                value: '${data.todayOrders}',
+                value: '${today?.orders ?? 0}',
                 color: AppColors.primary,
+              ),
+              StatCard(
+                icon: Icons.payments_outlined,
+                label: 'Sales Today',
+                value: formatAmount(today?.sales ?? 0),
+                color: const Color(0xFFF59E0B),
               ),
               StatCard(
                 icon: Icons.people_alt_outlined,
                 label: 'Customers',
-                value: '${data.customers}',
+                value: '${data.totalCustomers}',
                 color: const Color(0xFF3B82F6),
-              ),
-              StatCard(
-                icon: Icons.category_outlined,
-                label: 'Categories',
-                value: '${data.categories}',
-                color: const Color(0xFFF59E0B),
               ),
               StatCard(
                 icon: Icons.trending_up,
@@ -148,15 +163,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 24),
 
-          _sectionTitle('Quick actions'),
+          const Text(
+            'Quick actions',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
           QuickActions(onOpenTab: widget.onOpenTab),
           const SizedBox(height: 24),
 
-          WeeklySalesChart(values: data.weeklySales, total: data.weekTotal),
+          WeeklySalesChart(
+            values: data.thisWeekSales,
+            total: data.thisWeekTotal,
+          ),
           const SizedBox(height: 24),
 
           const ActiveCartCard(), // only visible when the cart has items
-          const RecentOrdersSection(),
+
+          TopProductsSection(products: data.topProducts),
+          const SizedBox(height: 24),
+
+          RecentOrdersSection(orders: data.recentOrders),
           const SizedBox(height: 16),
         ],
       ),

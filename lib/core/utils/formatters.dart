@@ -48,3 +48,30 @@ String timeAgo(DateTime time) {
   if (diff.inHours < 24) return '${diff.inHours} h ago';
   return '${time.day} ${_months[time.month - 1]}';
 }
+const _fullMonths = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+// DateTime -> "2026-12-12" (the date format your API uses)
+String dateKey(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$month-$day';
+}
+
+// "2026-12" -> "December 2026"
+String monthYearText(String yearMonth) {
+  final parts = yearMonth.split('-');
+  final month = parts.length > 1 ? int.tryParse(parts[1]) : null;
+  if (month == null || month < 1 || month > 12) return yearMonth;
+  return '${_fullMonths[month - 1]} ${parts[0]}';
+}
+
+// "2026-12-12" -> "12 Dec"
+String shortDateText(String date) {
+  final parts = date.split('-');
+  final month = parts.length > 2 ? int.tryParse(parts[1]) : null;
+  if (month == null || month < 1 || month > 12) return date;
+  return '${int.tryParse(parts[2]) ?? parts[2]} ${_months[month - 1]}';
+}
