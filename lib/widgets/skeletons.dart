@@ -239,3 +239,96 @@ class _SettingsRowSkeleton extends StatelessWidget {
     );
   }
 }
+
+// ---------------- Orders: list rows ----------------
+class OrderRowSkeleton extends StatelessWidget {
+  const OrderRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          ShimmerBox(height: 44, isCircle: true),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerBox(width: 150, height: 16),
+                SizedBox(height: 8),
+                ShimmerBox(width: 120, height: 12),
+              ],
+            ),
+          ),
+          SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ShimmerBox(width: 60, height: 16),
+              SizedBox(height: 6),
+              ShimmerBox(width: 44, height: 14, radius: 8),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class OrderListShimmer extends StatelessWidget {
+  const OrderListShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShimmer(
+      child: ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        itemCount: 10,
+        itemBuilder: (_, __) => const OrderRowSkeleton(),
+      ),
+    );
+  }
+}
+
+class OrderMoreShimmer extends StatelessWidget {
+  const OrderMoreShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const AppShimmer(
+      child: Column(children: [OrderRowSkeleton(), OrderRowSkeleton()]),
+    );
+  }
+}
+
+// ---------------- Order detail ----------------
+class OrderDetailShimmer extends StatelessWidget {
+  const OrderDetailShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const AppShimmer(
+      child: SingleChildScrollView(
+        physics: NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShimmerBox(width: double.infinity, height: 140, radius: 20),
+            SizedBox(height: 16),
+            ShimmerBox(width: double.infinity, height: 96, radius: 20),
+            SizedBox(height: 24),
+            ShimmerBox(width: 120, height: 18),
+            SizedBox(height: 12),
+            ShimmerBox(width: double.infinity, height: 220, radius: 20),
+            SizedBox(height: 16),
+            ShimmerBox(width: double.infinity, height: 110, radius: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}

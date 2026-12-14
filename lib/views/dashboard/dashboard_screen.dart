@@ -16,6 +16,7 @@ import '../../widgets/dashboard/stat_card.dart';
 import '../../widgets/dashboard/top_products_section.dart';
 import '../../widgets/dashboard/weekly_sales_chart.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/dashboard/sales_chart.dart';
 
 class DashboardScreen extends StatefulWidget {
   final void Function(int tabIndex) onOpenTab; // switches the Home tab
@@ -171,10 +172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           QuickActions(onOpenTab: widget.onOpenTab),
           const SizedBox(height: 24),
 
-          WeeklySalesChart(
-            values: data.thisWeekSales,
-            total: data.thisWeekTotal,
-          ),
+          SalesChart(data: data),
           const SizedBox(height: 24),
 
           const ActiveCartCard(), // only visible when the cart has items

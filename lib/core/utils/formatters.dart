@@ -75,3 +75,10 @@ String shortDateText(String date) {
   if (month == null || month < 1 || month > 12) return date;
   return '${int.tryParse(parts[2]) ?? parts[2]} ${_months[month - 1]}';
 }
+// "2026-03" -> "Mar"
+String shortMonthLabel(String yearMonth) {
+  final parts = yearMonth.split('-');
+  final month = parts.length > 1 ? int.tryParse(parts[1]) : null;
+  if (month == null || month < 1 || month > 12) return yearMonth;
+  return _months[month - 1];
+}

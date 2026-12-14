@@ -13,6 +13,7 @@ import '../../core/cart/cart_controller.dart';
 import '../../widgets/confirm_dialog.dart';
 import 'package:flutter/services.dart';
 import '../../models/customer_model.dart';
+import '../orders/orders_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -196,6 +197,12 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (_) => const SettingsScreen()),
     );
   }
+  void _openOrders() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+    );
+  }
 
   PopupMenuItem<String> _menuItem(String value,
       IconData icon,
@@ -277,11 +284,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 onSelected: (value) {
+                  if (value == 'orders') _openOrders();
                   if (value == 'settings') _openSettings();
                   if (value == 'logout') _logout();
                 },
                 itemBuilder: (_) =>
                 [
+                  _menuItem('orders', Icons.receipt_long_outlined, 'Orders'),
                   _menuItem('settings', Icons.settings_outlined, 'Settings'),
                   PopupMenuDivider(
                     height: 1,
