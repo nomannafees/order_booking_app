@@ -23,9 +23,11 @@ class RecentOrdersSection extends StatelessWidget {
         else
           Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.primary.withValues(alpha: 0.12)
+                  : Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Theme.of(context).dividerColor),
+              // border: Border.all(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               children: [
@@ -138,7 +140,7 @@ class _EmptyOrders extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Theme.of(context).dividerColor),
+        // border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: const Column(
         children: [

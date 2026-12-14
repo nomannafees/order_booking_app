@@ -201,6 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
       IconData icon,
       String text, {
         Color? color,
+        Color? textColor,
       }) {
     final itemColor = color ?? AppColors.primary;
 
@@ -223,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: color,
+              color: textColor,
             ),
           ),
         ],
@@ -289,8 +290,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     indent: 16,
                     endIndent: 16,
                   ),
-                  _menuItem('logout', Icons.logout, 'Logout',
-                      color: AppColors.error),
+                  _menuItem(
+                    'logout',
+                    Icons.logout,
+                    'Logout',
+                    color: AppColors.error,
+                    textColor: Colors.grey.shade300,
+                  ),
                 ],
               ),
             ],

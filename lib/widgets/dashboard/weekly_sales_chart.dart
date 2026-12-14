@@ -22,7 +22,9 @@ class WeeklySalesChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.primary.withValues(alpha: 0.12)
+            : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
 
       ),

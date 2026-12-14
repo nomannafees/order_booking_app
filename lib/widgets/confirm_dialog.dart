@@ -40,12 +40,13 @@ Future<bool> showConfirmDialog(
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       actions: [
         if (showCancel)
-        TextButton(
+        ElevatedButton(
           onPressed: () => Navigator.pop(dialogContext, false),
           child: const Text(
             'Cancel',
-            style: TextStyle(color: AppColors.textGrey, fontSize: 16),
+            style: TextStyle(color: AppColors.textGrey, fontSize: 16, ) ,
           ),
+
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -55,8 +56,11 @@ Future<bool> showConfirmDialog(
             ),
           ),
           onPressed: () => Navigator.pop(dialogContext, true),
-          child: Text(confirmText, style: const TextStyle(fontSize: 16)),
-        ),
+          child: Text(confirmText, style: TextStyle(fontSize: 16,
+            color:  Colors.white,
+         ),
+        )
+        )
       ],
     ),
   );

@@ -17,7 +17,9 @@ class CategoryTile extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: Theme.of(context).colorScheme.surface,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.primary.withValues(alpha: 0.12)
+              : Theme.of(context).colorScheme.surface,
           // border: Border.all(color: AppColors.primaryDark.withValues(alpha: 0.12)),
         ),
         child: Column(
