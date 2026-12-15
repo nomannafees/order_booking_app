@@ -88,6 +88,12 @@ class ApiClient {
 
       // Success
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        // Some servers answer "OK" even when the request failed,
+        // for example {"status": false, "message": "..."}.
+        // In that case we show an error instead of success.
+        if (body['status'] == false || body['success'] == false) {
+          throw ApiException.fromResponse(response.statusCode, body);
+        }
         return body;
       }
 

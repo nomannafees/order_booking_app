@@ -304,7 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.logout,
                     'Logout',
                     color: AppColors.error,
-                    textColor: Colors.grey.shade300,
+                    // textColor: AppColors.textDark,
                   ),
                 ],
               ),

@@ -82,7 +82,7 @@ class _ProductTileState extends State<ProductTile> {
                         Text(
                           'Packing: ${product.unitInPacking}, ',
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: 12,
                             color: AppColors.textGrey,
                           ),
                         ),
@@ -92,20 +92,33 @@ class _ProductTileState extends State<ProductTile> {
                             product.inStock! > 0 ? 'Stock:${product.inStock}' : 'Stock:0',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: product.inStock! > 0 ? AppColors.primary : AppColors.error,
+                              // fontWeight: FontWeight.w600,
+                              color: product.inStock! > 0 ? AppColors.textGrey : AppColors.error,
                             ),
                           ),
                       ],
                     ),
-                    Text(
-                      'Price: ${product.salePrice}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryDark,
+                    RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Price: ',
+                            style: TextStyle(
+                              fontSize: 12,
+                              // fontWeight: FontWeight.w600,
+                              color: AppColors.textGrey,
+                            ),
+                          ),
+                          TextSpan(
+                            text: '${product.salePrice}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ],
                       ),
-
                     ),
 
                   ],

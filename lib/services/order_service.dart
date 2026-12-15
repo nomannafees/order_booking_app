@@ -1,10 +1,11 @@
-import 'package:order_booking_app/models/order_model.dart';
-
+import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../models/dashboard_model.dart';
 import '../models/order_detail_model.dart';
+import '../models/order_model.dart';
+import 'profile_service.dart';
 
 class OrderPage {
   final List<RecentOrder> orders;
@@ -14,6 +15,20 @@ class OrderPage {
 }
 
 class OrderService {
+  // Sends one order to the backend. Throws an ApiException if it fails.
+  Future<void> placeOrder(OrderModel order) async {
+    // The logged-in user is the booker
+    final user = await ProfileService().getProfile();
+    if (user.id.isEmpty) {
+      throw const ApiException('Could not find your booker id. Please log in again.');
+    }
+
+    final body = order.toApiJson(bookerId: user.id);
+    debugPrint('Order body: $body'); // check this in the debug console
+
+    await ApiClient().post(ApiConstants.orderBooking, body: body);
+  }
+
   // The orders list, one page at a time
   Future<OrderPage> getPage(int page) async {
     final url = Uri.parse(ApiConstants.orders)
@@ -45,6 +60,4 @@ class OrderService {
     }
     return OrderDetail.fromJson(order);
   }
-
-  Future<void> placeOrder(OrderModel order) async {}
 }
