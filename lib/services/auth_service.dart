@@ -2,6 +2,7 @@ import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../core/storage/token_storage.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthService {
   final _api = ApiClient();
@@ -19,6 +20,11 @@ class AuthService {
     }
 
     await TokenStorage.save(token); // saved for the next app opens
+    await TokenStorage.save(token); // saved for the next app opens
+
+    final role = _findRole(body);
+    debugPrint('Role from login: $role'); // check this in the debug console
+    await TokenStorage.saveRole(role);
   }
 
   Future<void> register({
@@ -48,5 +54,25 @@ class AuthService {
         body['access_token'] ??
         (data is Map ? (data['token'] ?? data['access_token']) : null);
     return token?.toString();
+  }
+
+  // Looks for "role_get" in the login response (lowercase, so "Owner" == "owner")
+  String _findRole(Map<String, dynamic> body) {
+    final data = body['data'];
+    final places = <Map>[body];
+    if (data is Map) {
+      places.add(data);
+      if (data['user'] is Map) places.add(data['user'] as Map);
+    }
+    if (body['user'] is Map) places.add(body['user'] as Map);
+
+    for (final place in places) {
+      final role = place['role_get'];
+      if (role == null) continue;
+      // The role can be a text, or an object that has a name
+      final text = role is Map ? (role['name'] ?? '') : role;
+      return text.toString().trim().toLowerCase();
+    }
+    return '';
   }
 }

@@ -16,14 +16,19 @@ class OrderPage {
 
 class OrderService {
   // Sends one order to the backend. Throws an ApiException if it fails.
-  Future<void> placeOrder(OrderModel order) async {
-    // The logged-in user is the booker
-    final user = await ProfileService().getProfile();
-    if (user.id.isEmpty) {
+  // Sends one order to the backend. Throws an ApiException if it fails.
+  // The owner passes the booker he selected. A booker passes nothing,
+  // because the logged-in booker is the booker of the order.
+  Future<void> placeOrder(OrderModel order, {String? bookerId}) async {
+    if (bookerId == null) {
+      final user = await ProfileService().getProfile();
+      bookerId = user.id;
+    }
+    if (bookerId.isEmpty) {
       throw const ApiException('Could not find your booker id. Please log in again.');
     }
 
-    final body = order.toApiJson(bookerId: user.id);
+    final body = order.toApiJson(bookerId: bookerId);
     debugPrint('Order body: $body'); // check this in the debug console
 
     await ApiClient().post(ApiConstants.orderBooking, body: body);
