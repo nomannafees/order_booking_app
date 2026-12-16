@@ -55,9 +55,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
   }
 
   // The customers shown: all of them, or only those with a balance
-  List<CustomerModel> get _visibleCustomers => _withBalanceOnly
-      ? _customers.where((c) => c.balance != 0).toList()
-      : _customers;
+  List<CustomerModel> get _visibleCustomers => _customers;
 
   String get _emptyText {
     final what = _withBalanceOnly ? 'customers with a balance' : 'customers';
@@ -82,13 +80,27 @@ class _CustomersScreenState extends State<CustomersScreen> {
     });
   }
 
+
   void _setBalanceOnly(bool value) {
     if (value == _withBalanceOnly) return;
 
-    setState(() => _withBalanceOnly = value);
-    if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    _fillScreen();
+    setState(() {
+      _withBalanceOnly = value;
+      _isLoading = true;
+      _error = null;
+      _loadMoreFailed = false;
+      _customers.clear();
+      _nextPage = 1;
+      _hasMore = true;
+    });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+
+    _loadFirstPage();
   }
+
 
   // Load the next page when the user is close to the bottom
   void _onScroll() {
@@ -115,7 +127,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final term = _search; // remember which search this request is for
 
     try {
-      final page = await _service.getPage(1, search: term);
+      final page = await _service.getPage(
+        1,
+        search: term,
+        balance: _withBalanceOnly ? 'with' : 'all',
+      );
       if (!mounted || term != _search) return; // the search changed, ignore
 
       setState(() {

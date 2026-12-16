@@ -13,9 +13,31 @@ import '../../widgets/empty_cart_view.dart';
 import '../../widgets/stock_check.dart';
 import '../../core/network/api_exception.dart';
 import '../../services/order_service.dart';
+import '../../core/storage/token_storage.dart';
+import '../../widgets/booker_picker_sheet.dart';
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  // true only when the logged-in user is the owner
+  bool _isOwner = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRole();
+  }
+
+  Future<void> _loadRole() async {
+    final role = await TokenStorage.readRole();
+    if (!mounted) return;
+    setState(() => _isOwner = role == 'owner');
+  }
 
   // Same bottom sheet as the product list
   Future<void> _editQuantity(BuildContext context, CartItem item) async {
@@ -37,11 +59,22 @@ class CartScreen extends StatelessWidget {
     if (customer != null) cartController.setCustomer(customer);
   }
 
+  // Opens the booker list (owner only) and stores the choice
+  Future<void> _pickBooker(BuildContext context) async {
+    final booker = await showBookerPicker(context);
+    if (booker != null) cartController.setBooker(booker);
+  }
+
   Future<void> _finalBill(BuildContext context) async {
     // An order needs a customer: ask for one if none is selected
     if (cartController.customer == null) {
       await _pickCustomer(context);
       if (!context.mounted || cartController.customer == null) return;
+    }
+    // The owner must also choose the booker. An order is always made by a booker.
+    if (_isOwner && cartController.booker == null) {
+      await _pickBooker(context);
+      if (!context.mounted || cartController.booker == null) return;
     }
 
     final customer = cartController.customer!;
@@ -52,6 +85,7 @@ class CartScreen extends StatelessWidget {
       context,
       title: 'Generate final bill?',
       message: 'Customer: ${customer.name}\n'
+          '${_isOwner ? 'Booker: ${cartController.booker!.name}\n' : ''}'
           '$count product${count == 1 ? '' : 's'}\nTotal: $total',
       confirmText: 'Final Bill',
       icon: Icons.receipt_long,
@@ -76,7 +110,11 @@ class CartScreen extends StatelessWidget {
     );
 
     try {
-      await OrderService().placeOrder(order);
+      // Owner: the selected booker. Booker: null (the logged-in user is used)
+      await OrderService().placeOrder(
+        order,
+        bookerId: _isOwner ? cartController.booker!.id : null,
+      );
     } on ApiException catch (e) {
       if (!context.mounted) return;
       Navigator.pop(context); // close the loading circle
@@ -194,6 +232,7 @@ class CartScreen extends StatelessWidget {
       builder: (context, _) {
         final items = cartController.items;
         final customer = cartController.customer;
+        final booker = cartController.booker;
         return Scaffold(
           appBar: AppBar(
             title: Column(
@@ -210,10 +249,32 @@ class CartScreen extends StatelessWidget {
                     color: customer == null ? AppColors.error : AppColors.primaryDark,
                   ),
                 ),
+                // Owner only: who the order is made for
+                if (_isOwner)
+                  Text(
+                    booker == null ? 'No booker selected' : 'Booker: ${booker.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: booker == null ? AppColors.error : AppColors.primaryDark,
+                    ),
+                  ),
               ],
             ),
             actions: [
               // Profile icon: choose or change the customer
+              // Owner only: choose or change the booker
+              if (_isOwner)
+                IconButton(
+                  tooltip: 'Select booker',
+                  icon: Icon(
+                    booker == null ? Icons.badge_outlined : Icons.badge,
+                    color: booker == null ? null : AppColors.primary,
+                  ),
+                  onPressed: () => _pickBooker(context),
+                ),
               IconButton(
                 tooltip: 'Select customer',
                 icon: Icon(

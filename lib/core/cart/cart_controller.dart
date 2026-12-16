@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import '../../models/product_model.dart';
 import '../../models/customer_model.dart';
+import '../../models/booker_model.dart';
+
 class CartItem {
   final ProductModel product;
   int quantity;
@@ -38,6 +40,15 @@ class CartController extends ChangeNotifier {
     _customer = customer;
     notifyListeners();
   }
+  BookerModel? _booker;
+
+  // The booker this order is made for (only the owner selects one)
+  BookerModel? get booker => _booker;
+
+  void setBooker(BookerModel? booker) {
+    _booker = booker;
+    notifyListeners();
+  }
 
   void remove(String productId) {
     _items.remove(productId);
@@ -47,6 +58,7 @@ class CartController extends ChangeNotifier {
   void clear() {
     _items.clear();
     _customer = null;
+    _booker = null;
     notifyListeners();
   }
 }

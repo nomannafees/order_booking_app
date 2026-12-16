@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/constants/app_colors.dart';
 import '../models/product_model.dart';
 import 'app_network_image.dart';
@@ -42,102 +43,125 @@ class _ProductTileState extends State<ProductTile> {
     await _addToCart(newQuantity); // Update adds to the cart automatically
   }
 
+
+
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Product image
+          // Product image on the left
           AppNetworkImage(
             url: product.imageUrl,
             size: 56,
             icon: Icons.inventory_2_outlined,
           ),
+
           const SizedBox(width: 12),
 
-          // Name, then packing and price on one line
+          // Everything else on the right
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Product name gets full available width
                 Text(
                   product.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  softWrap: false,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+
                 const SizedBox(height: 6),
+
+                // Packing and stock
                 Wrap(
-                  spacing: 14,
-                  runSpacing: 2,
+                  spacing: 10,
+                  runSpacing: 3,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Packing: ${product.unitInPacking}, ',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textGrey,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (product.inStock != null)
-                          Text(
-                            product.inStock! > 0 ? 'Stock:${product.inStock}' : 'Stock:0',
-                            style: TextStyle(
-                              fontSize: 12,
-                              // fontWeight: FontWeight.w600,
-                              color: product.inStock! > 0 ? AppColors.textGrey : AppColors.error,
-                            ),
-                          ),
-                      ],
+                    Text(
+                      'Packing: ${product.unitInPacking}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textGrey,
+                      ),
                     ),
-                    RichText(
-                      text: TextSpan(
+                    if (product.inStock != null)
+                      Text(
+                        'Stock: ${product.inStock}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: product.inStock! > 0
+                              ? AppColors.textGrey
+                              : AppColors.error,
+                        ),
+                      ),
+                  ],
+                ),
+
+                // const SizedBox(height: 1),
+
+                // Price, quantity and cart button
+                Row(
+                  children: [
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            const TextSpan(
+                              text: 'Price: ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textGrey,
+                              ),
+                            ),
+                            TextSpan(
+                              text: '${product.salePrice}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    Transform.translate(
+                      offset: const Offset(0, -10), // Moves 6 pixels upward
+                      child: Row(
                         children: [
-                          TextSpan(
-                            text: 'Price: ',
-                            style: TextStyle(
-                              fontSize: 12,
-                              // fontWeight: FontWeight.w600,
-                              color: AppColors.textGrey,
-                            ),
+                          _QuantityBox(
+                            quantity: _quantity,
+                            onTap: _editQuantity,
                           ),
-                          TextSpan(
-                            text: '${product.salePrice}',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryDark,
-                            ),
+                          const SizedBox(width: 8),
+                          _CartButton(
+                            onTap: () => _addToCart(_quantity),
                           ),
                         ],
                       ),
                     ),
-
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-
-          // Quantity box (tap to change)
-          _QuantityBox(quantity: _quantity, onTap: _editQuantity),
-          const SizedBox(width: 8),
-
-          // Add to cart button
-          _CartButton(onTap: () => _addToCart(_quantity)),
         ],
       ),
     );
   }
+
+
 }
 
 // The box showing the quantity, with a small edit icon
@@ -167,10 +191,7 @@ class _QuantityBox extends StatelessWidget {
           children: [
             Text(
               '$quantity',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(width: 4),
             const Icon(Icons.edit_outlined, size: 14, color: AppColors.primary),
