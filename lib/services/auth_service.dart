@@ -19,12 +19,21 @@ class AuthService {
       throw const ApiException('Login worked but no token was returned.');
     }
 
-    await TokenStorage.save(token); // saved for the next app opens
-    await TokenStorage.save(token); // saved for the next app opens
+    // Save Token
+    await TokenStorage.save(token);
 
+    // Save Role
     final role = _findRole(body);
-    debugPrint('Role from login: $role'); // check this in the debug console
+    debugPrint('Role from login: $role');
     await TokenStorage.saveRole(role);
+
+    // Save Booker ID
+    final bookerID = _findBookerID(body);
+    if (bookerID != null) {
+      await TokenStorage.saveBookerID(bookerID);
+    }
+    debugPrint('Role: $role');
+    debugPrint('Booker ID: $bookerID');
   }
 
   Future<void> register({
@@ -56,6 +65,17 @@ class AuthService {
     return token?.toString();
   }
 
+
+  String? _findBookerID(Map<String, dynamic> body) {
+    final data = body['data'];
+
+    if (data is Map) {
+      final id = data['booker_id'];
+      return id?.toString();
+    }
+
+    return null;
+  }
   // Looks for "role_get" in the login response (lowercase, so "Owner" == "owner")
   String _findRole(Map<String, dynamic> body) {
     final data = body['data'];

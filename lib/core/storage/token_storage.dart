@@ -6,20 +6,24 @@ class TokenStorage {
   static const _storage = FlutterSecureStorage();
   static const _key = 'auth_token';
   static const _roleKey = 'user_role';
+  static const _bookerKey = 'booker_id';
 
-  static Future<void> save(String token) =>
-      _storage.write(key: _key, value: token);
-
+  // Token
+  static Future<void> save(String token) => _storage.write(key: _key, value: token);
   static Future<String?> read() => _storage.read(key: _key);
 
-  static Future<void> saveRole(String role) =>
-      _storage.write(key: _roleKey, value: role);
-
+  // Role
+  static Future<void> saveRole(String role) => _storage.write(key: _roleKey, value: role);
   static Future<String?> readRole() => _storage.read(key: _roleKey);
+
+  // Booker ID
+  static Future<void> saveBookerID(String id) => _storage.write(key: _bookerKey, value: id);
+  static Future<String?> readBookerID() => _storage.read(key: _bookerKey);
 
   // Logout: remove the token and the role
   static Future<void> clear() async {
     await _storage.delete(key: _key);
     await _storage.delete(key: _roleKey);
+    await _storage.delete(key: _bookerKey);
   }
 }

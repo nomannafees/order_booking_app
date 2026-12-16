@@ -110,10 +110,15 @@ class _CartScreenState extends State<CartScreen> {
     );
 
     try {
-      // Owner: the selected booker. Booker: null (the logged-in user is used)
+      final bookerId = _isOwner ? cartController.booker!.id : await TokenStorage.readBookerID();
+      if (bookerId == null || bookerId.isEmpty) {
+        throw const ApiException(
+          'Booker ID not found. Please login again.',
+        );
+      }
       await OrderService().placeOrder(
         order,
-        bookerId: _isOwner ? cartController.booker!.id : null,
+        bookerId: bookerId,
       );
     } on ApiException catch (e) {
       if (!context.mounted) return;
