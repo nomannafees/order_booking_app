@@ -11,13 +11,18 @@ class CustomerPage {
 }
 
 class CustomerService {
-  Future<CustomerPage> getPage(int page, {String search = ''}) async {
+
+  Future<CustomerPage> getPage(
+      int page, {
+        String search = '',
+        String balance = 'all',
+      }) async {
     final query = {
       'page': '$page',
-      if (search.isNotEmpty) 'search': search, // change 'search' if your API uses another name
+      'balance': balance,
+      if (search.isNotEmpty) 'search': search,
     };
 
-    // replace() safely encodes the text, including Urdu
     final url = Uri.parse(ApiConstants.customers)
         .replace(queryParameters: query)
         .toString();
@@ -25,7 +30,9 @@ class CustomerService {
     final body = await ApiClient().get(url);
 
     final customers = listFromResponse(body)
-        .map((item) => CustomerModel.fromJson(item as Map<String, dynamic>))
+        .map((item) => CustomerModel.fromJson(
+      item as Map<String, dynamic>,
+    ))
         .toList();
 
     return CustomerPage(
@@ -33,6 +40,7 @@ class CustomerService {
       hasMore: _hasMore(body, page, customers.length),
     );
   }
+
 
   // Checks the pagination info the server sends
   bool _hasMore(Map<String, dynamic> body, int page, int received) {

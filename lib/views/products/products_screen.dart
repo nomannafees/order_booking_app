@@ -266,7 +266,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: products.length + (_hasMore ? 1 : 0),
-        separatorBuilder: (_, __) => const Divider(height: 1, indent: 84),
+        separatorBuilder: (_, __) => const Divider(height: 1, indent: 84, color: Colors.black12,),
         itemBuilder: (_, index) {
           if (index == products.length) return _buildFooter();
 
