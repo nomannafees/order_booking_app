@@ -82,3 +82,9 @@ String shortMonthLabel(String yearMonth) {
   if (month == null || month < 1 || month > 12) return yearMonth;
   return _months[month - 1];
 }
+String dateTimeText(DateTime time) {
+  final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+  final minute = time.minute.toString().padLeft(2, '0');
+  final period = time.hour >= 12 ? 'PM' : 'AM';
+  return '${time.day} ${_months[time.month - 1]} ${time.year} • $hour:$minute $period';
+}

@@ -27,4 +27,10 @@ class ApiConstants {
       '$baseUrl/category/$categoryId/products';
   static const String orders = '$baseUrl/orders';
   static const String bookers = '$baseUrl/bookers';
+  // Customer detail. The booker id is added only when we have one.
+  static String customerDetail(String customerId, {String? bookerId}) {
+    final url = '$baseUrl/customers/$customerId/detail';
+    if (bookerId == null || bookerId.isEmpty) return url;
+    return '$url?booker_id=$bookerId';
+  }
 }

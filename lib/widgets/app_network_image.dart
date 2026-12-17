@@ -18,7 +18,7 @@ class AppNetworkImage extends StatelessWidget {
       width: size,
       height: size,
       color: AppColors.primary.withValues(alpha: 0.12),
-      child: Icon(icon, color: AppColors.primary, size: size / 2),
+      child: Icon(icon, color: AppColors.textGrey, size: size / 2),
     );
   }
 

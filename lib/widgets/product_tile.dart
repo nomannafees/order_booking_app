@@ -58,7 +58,7 @@ class _ProductTileState extends State<ProductTile> {
           AppNetworkImage(
             url: product.imageUrl,
             size: 56,
-            icon: Icons.inventory_2_outlined,
+            icon: Icons.image,
           ),
 
           const SizedBox(width: 12),

@@ -11,13 +11,14 @@ import '../../widgets/skeletons.dart';
 class CustomersScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
   final void Function(CustomerModel customer)? onCustomerTap; // tile tapped
+  final void Function(CustomerModel customer)? onBalanceTap; // balance tapped
 
   const CustomersScreen({
     super.key,
     required this.searchQuery,
     this.onCustomerTap,
+    this.onBalanceTap,
   });
-
   @override
   State<CustomersScreen> createState() => _CustomersScreenState();
 }
@@ -266,6 +267,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
             onTap: widget.onCustomerTap == null
                 ? null
                 : () => widget.onCustomerTap!(customer),
+            onBalanceTap: widget.onBalanceTap == null
+                ? null
+                : () => widget.onBalanceTap!(customer),
           );
         },
       ),

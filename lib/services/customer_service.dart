@@ -1,6 +1,9 @@
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/customer_model.dart';
+import '../core/network/api_exception.dart';
+import '../core/storage/token_storage.dart';
+import '../models/customer_detail_model.dart';
 
 // One page of customers, plus whether there is another page after it
 class CustomerPage {
@@ -41,6 +44,20 @@ class CustomerService {
     );
   }
 
+  // Details and account summary of one customer
+  Future<CustomerDetail> getDetail(String customerId) async {
+    final bookerId = await TokenStorage.readBookerID(); // saved at login
+
+    final body = await ApiClient().get(
+      ApiConstants.customerDetail(customerId, bookerId: bookerId),
+    );
+
+    final data = body['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('The customer details were not understood.');
+    }
+    return CustomerDetail.fromJson(data);
+  }
 
   // Checks the pagination info the server sends
   bool _hasMore(Map<String, dynamic> body, int page, int received) {

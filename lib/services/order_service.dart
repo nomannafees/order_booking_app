@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
@@ -16,31 +17,14 @@ class OrderPage {
 }
 
 class OrderService {
-  // Future<void> placeOrderOLD(OrderModel order, {String? bookerId}) async {
-  //
-  //   if (bookerId == null) {
-  //     final user = await ProfileService().getProfile();
-  //     bookerId = user.bookerId;
-  //   }
-  //   if (bookerId.isEmpty) {
-  //     throw const ApiException('Could not find your booker id. Please log in again.');
-  //   }
-  //
-  //   final body = order.toApiJson(bookerId: bookerId);
-  //   debugPrint('Order body: $body');
-  //
-  //   await ApiClient().post(ApiConstants.orderBooking, body: body);
-  // }
+
 
   Future<void> placeOrder(OrderModel order, {String? bookerId}) async {
-
     // First read booker ID from secure storage
     bookerId ??= await TokenStorage.readBookerID();
 
     if (bookerId == null || bookerId.isEmpty) {
-      throw const ApiException(
-        'Booker ID not found. Please login again.',
-      );
+      throw const ApiException('Booker ID not found. Please login again.');
     }
 
     // Create order body
@@ -50,12 +34,8 @@ class OrderService {
     debugPrint('Order body: $body');
 
     // Send order to API
-    await ApiClient().post(
-      ApiConstants.orderBooking,
-      body: body,
-    );
+    await ApiClient().post(ApiConstants.orderBooking, body: body);
   }
-
 
   // The orders list, one page at a time
   Future<OrderPage> getPage(int page) async {
@@ -87,5 +67,29 @@ class OrderService {
       throw const ApiException('The order response was not understood.');
     }
     return OrderDetail.fromJson(order);
+  }
+
+  // Orders of one customer.
+  // TODO: replace the sample list with the real API call when the API is ready
+  Future<List<RecentOrder>> getCustomerOrders(String customerId) async {
+    await Future.delayed(const Duration(milliseconds: 600)); // fake waiting
+
+    return [
+      RecentOrder(
+        id: '1', invoiceNo: 'INV-1003', customerId: customerId,
+        customerName: '', date: '2026-12-16',
+        total: 350, paid: 0, remaining: 350,
+      ),
+      RecentOrder(
+        id: '2', invoiceNo: 'INV-1002', customerId: customerId,
+        customerName: '', date: '2026-12-10',
+        total: 12500, paid: 5000, remaining: 7500,
+      ),
+      RecentOrder(
+        id: '3', invoiceNo: 'INV-1001', customerId: customerId,
+        customerName: '', date: '2026-12-02',
+        total: 8400, paid: 8400, remaining: 0,
+      ),
+    ];
   }
 }

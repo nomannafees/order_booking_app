@@ -28,7 +28,7 @@ class CategoryTile extends StatelessWidget {
             AppNetworkImage(
               url: category.imageUrl,
               size: 72,
-              icon: Icons.category,
+              icon: Icons.photo_camera,
             ),
             const SizedBox(height: 12),
             Padding(

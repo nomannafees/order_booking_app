@@ -14,6 +14,7 @@ import '../../widgets/confirm_dialog.dart';
 import 'package:flutter/services.dart';
 import '../../models/customer_model.dart';
 import '../orders/orders_screen.dart';
+import '../customers/customer_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -127,6 +128,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openCustomerDetail(CustomerModel customer) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CustomerDetailScreen(customer: customer),
+      ),
+    );
+  }
+
   // Used by the dashboard shortcuts to switch tabs
   void _openTab(int index) {
     _pageController.animateToPage(
@@ -156,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: CustomersScreen(
         searchQuery: _customerSearch,
         onCustomerTap: _openCategoriesFor,
+        onBalanceTap: _openCustomerDetail,
       ),
     ),
   ];

@@ -6,7 +6,7 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const _phone = '03433252502';
-  static const _whatsapp = '923033252502'; // international format, no + or 0
+  static const _whatsapp = '923433252502'; // international format, no + or 0
   static const _email = 'info@hexalogicx.com';
   static const _website = 'https://hexalogicx.com/';
   static const _location = 'Lodhran, Pakistan';

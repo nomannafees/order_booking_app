@@ -7,8 +7,14 @@ class CustomerTile extends StatelessWidget {
   final CustomerModel customer;
 
   final VoidCallback? onTap;
+  final VoidCallback? onBalanceTap; // opens the customer detail page
 
-  const CustomerTile({super.key, required this.customer, this.onTap});
+  const CustomerTile({
+    super.key,
+    required this.customer,
+    this.onTap,
+    this.onBalanceTap,
+  });
 
   // Opens the phone dialer with the number already typed in
   Future<void> _callNumber(BuildContext context) async {
@@ -90,25 +96,53 @@ class CustomerTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-      
-            // Opening balance on the right
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                const Text(
-                  'Balance',
-                  style: TextStyle(fontSize: 12, color: AppColors.textGrey),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  customer.openingBalance,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primaryDark,
+
+            // Opening balance on the right: tap it to open the customer details
+            Material(
+              color: AppColors.primary.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onBalanceTap,
+                child: Padding(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'Balance',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGrey,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            customer.openingBalance,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (onBalanceTap != null) ...[
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: AppColors.primaryDark,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ],
         ),
