@@ -11,8 +11,7 @@ class CustomerDetail {
   final double paymentsReceived;
   final double totalSales;
   final double totalRemaining;
-  final double creditSales;
-  final double creditRemaining;
+  final double totalBalance;
 
   const CustomerDetail({
     required this.id,
@@ -24,8 +23,7 @@ class CustomerDetail {
     required this.paymentsReceived,
     required this.totalSales,
     required this.totalRemaining,
-    required this.creditSales,
-    required this.creditRemaining,
+    required this.totalBalance,
   });
 
   // "json" is the "data" part of the API response
@@ -44,8 +42,7 @@ class CustomerDetail {
       paymentsReceived: jsonDouble(summary['total_payments_received']),
       totalSales: jsonDouble(summary['total_sales']),
       totalRemaining: jsonDouble(summary['total_remaining']),
-      creditSales: jsonDouble(summary['total_credit_sales']),
-      creditRemaining: jsonDouble(summary['credit_remaining']),
+      totalBalance: jsonDouble(summary['total_balance']),
     );
   }
 }

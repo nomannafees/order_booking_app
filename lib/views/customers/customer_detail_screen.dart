@@ -82,7 +82,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
     final detail = _detail!;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       children: [
         _HeaderCard(
           detail: detail,
@@ -93,14 +93,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
         const Text(
           'Account summary',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: _StatTile(
-                label: 'Opening balance',
+                label: 'Opening Balance',
                 value: detail.openingBalance,
                 icon: Icons.account_balance_wallet_outlined,
                 color: const Color(0xFF3B82F6),
@@ -109,7 +109,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: _StatTile(
-                label: 'Total sales',
+                label: 'Total Sales',
                 value: detail.totalSales,
                 icon: Icons.shopping_bag_outlined,
                 color: AppColors.primaryDark,
@@ -122,7 +122,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           children: [
             Expanded(
               child: _StatTile(
-                label: 'Payments received',
+                label: 'Payments Received',
                 value: detail.paymentsReceived,
                 icon: Icons.payments_outlined,
                 color: AppColors.primary,
@@ -144,24 +144,15 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           children: [
             Expanded(
               child: _StatTile(
-                label: 'Credit sales',
-                value: detail.creditSales,
+                label: 'Total Amount Due',
+                value: detail.totalBalance,
                 icon: Icons.credit_card_outlined,
                 color: const Color(0xFFF59E0B),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _StatTile(
-                label: 'Credit remaining',
-                value: detail.creditRemaining,
-                icon: Icons.pending_actions_outlined,
-                color: AppColors.error,
-              ),
-            ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
 
         // The two buttons
         Row(
@@ -256,7 +247,7 @@ class _HeaderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 25,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -265,7 +256,7 @@ class _HeaderCard extends StatelessWidget {
                       'Code: ${detail.code}',
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 13,
+                        fontSize: 16,
                       ),
                     ),
                   ],
@@ -273,7 +264,7 @@ class _HeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Divider(color: Colors.white24, height: 1),
           const SizedBox(height: 12),
           if (detail.address.isNotEmpty)
@@ -307,12 +298,12 @@ class _HeaderLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: Colors.white70),
+          Icon(icon, size: 18, color: Colors.white70),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: const TextStyle(color: Colors.white, fontSize: 18),
             ),
           ),
         ],
@@ -360,7 +351,7 @@ class _StatTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+            style: const TextStyle(fontSize: 14, color: AppColors.textGrey),
           ),
           const SizedBox(height: 2),
           FittedBox(
@@ -368,7 +359,7 @@ class _StatTile extends StatelessWidget {
             child: Text(
               formatAmount(value),
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 25,
                 fontWeight: FontWeight.w800,
                 color: color,
               ),
