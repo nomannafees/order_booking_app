@@ -9,6 +9,7 @@ import '../../widgets/error_view.dart';
 
 const _debitColor = AppColors.error; // red
 const _creditColor = AppColors.primary; // green
+const _openingColor = Color(0xFF3B82F6); // blue
 
 class CustomerLedgerScreen extends StatefulWidget {
   final String customerId;
@@ -25,7 +26,7 @@ class CustomerLedgerScreen extends StatefulWidget {
 }
 
 class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
-  List<LedgerEntry> _entries = [];
+  CustomerLedger? _ledger;
   bool _isLoading = true;
   String? _error;
   String _filter = 'all'; // all, debit or credit
@@ -43,54 +44,68 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     });
 
     try {
-      final entries = await LedgerService().getEntries(widget.customerId);
+      final ledger = await LedgerService().getLedger(widget.customerId);
       if (!mounted) return;
-      setState(() => _entries = entries);
+      setState(() => _ledger = ledger);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not load the entries.');
+      setState(() => _error = 'Could not load the transactions.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // The entries that match the selected filter
+  // The lines that match the filter, newest first.
+  // The opening balance is only shown in "All" (the totals do not include it).
   List<LedgerEntry> get _visible {
-    if (_filter == 'debit') return _entries.where((e) => e.isDebit).toList();
-    if (_filter == 'credit') return _entries.where((e) => !e.isDebit).toList();
-    return _entries;
+    final all = _ledger?.entries ?? <LedgerEntry>[];
+
+    final list = switch (_filter) {
+      'debit' => all.where((e) => !e.isOpening && e.isDebit).toList(),
+      'credit' => all.where((e) => !e.isOpening && !e.isDebit).toList(),
+      _ => all,
+    };
+    return list.reversed.toList();
   }
 
-  double get _totalDebit => _entries
-      .where((e) => e.isDebit)
-      .fold<double>(0, (sum, e) => sum + e.amount);
-
-  double get _totalCredit => _entries
-      .where((e) => !e.isDebit)
-      .fold<double>(0, (sum, e) => sum + e.amount);
-
-  Widget _buildTotals() {
+  Widget _buildTotals(CustomerLedger ledger) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: _TotalBox(
-              label: 'Total debit',
-              value: _totalDebit,
-              color: _debitColor,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: _TotalBox(
+                  label: 'Total debit',
+                  value: ledger.totalDebit,
+                  color: _debitColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _TotalBox(
+                  label: 'Total credit',
+                  value: ledger.totalCredit,
+                  color: _creditColor,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _TotalBox(
-              label: 'Total credit',
-              value: _totalCredit,
-              color: _creditColor,
-            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _TotalBox(
+                  label: 'Closing balance',
+                  value: ledger.closingBalance,
+                  color: _openingColor,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -132,7 +147,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
 
     return Column(
       children: [
-        _buildTotals(),
+        _buildTotals(_ledger!),
         _buildFilters(),
         Expanded(
           child: entries.isEmpty
@@ -173,7 +188,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   }
 }
 
-// Small box at the top with a total
+// Box at the top with a total
 class _TotalBox extends StatelessWidget {
   final String label;
   final double value;
@@ -196,7 +211,10 @@ class _TotalBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textGrey)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+          ),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -215,15 +233,38 @@ class _TotalBox extends StatelessWidget {
   }
 }
 
-// One entry: red tile for debit, green tile for credit
+// One line: red for debit, green for credit, blue for the opening balance
 class _EntryTile extends StatelessWidget {
   final LedgerEntry entry;
 
   const _EntryTile({required this.entry});
 
+  // "cash" -> "Cash"
+  String get _method {
+    final text = entry.paymentMethod;
+    if (text.isEmpty) return '';
+    return text[0].toUpperCase() + text.substring(1);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final color = entry.isDebit ? _debitColor : _creditColor;
+    final Color color;
+    final IconData icon;
+    final String label;
+
+    if (entry.isOpening) {
+      color = _openingColor;
+      icon = Icons.account_balance_wallet_outlined;
+      label = 'Opening';
+    } else if (entry.isDebit) {
+      color = _debitColor;
+      icon = Icons.arrow_upward_rounded;
+      label = 'Debit';
+    } else {
+      color = _creditColor;
+      icon = Icons.arrow_downward_rounded;
+      label = 'Credit';
+    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -242,39 +283,73 @@ class _EntryTile extends StatelessWidget {
               color: color.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              entry.isDebit
-                  ? Icons.arrow_upward_rounded
-                  : Icons.arrow_downward_rounded,
-              color: color,
-            ),
+            child: Icon(icon, color: color),
           ),
           const SizedBox(width: 12),
+
+          // Left: description, date, reference and payment method
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  entry.note,
-                  maxLines: 1,
+                  entry.description,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  dateTimeText(entry.dateTime),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textGrey,
+                if (entry.date.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    longDateText(entry.date),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                    ),
                   ),
-                ),
+                ],
+                if (entry.reference.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    entry.reference,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                ],
+                if (_method.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _method,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 8),
+
+          // Right: amount, Debit / Credit label and the running balance
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -288,11 +363,19 @@ class _EntryTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                entry.isDebit ? 'Debit' : 'Credit',
+                label,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: color,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Bal: ${formatAmount(entry.balance)}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textGrey,
                 ),
               ),
             ],

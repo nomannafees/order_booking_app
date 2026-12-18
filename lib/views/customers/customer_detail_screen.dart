@@ -8,7 +8,7 @@ import '../../models/customer_model.dart';
 import '../../services/customer_service.dart';
 import '../../widgets/error_view.dart';
 import 'customer_ledger_screen.dart';
-import 'customer_orders_screen.dart';
+import '../orders/orders_screen.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   final CustomerModel customer; // from the list (id, phone, area)
@@ -57,7 +57,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CustomerOrdersScreen(
+        builder: (_) => OrdersScreen(
           customerId: widget.customer.id,
           customerName: widget.customer.name,
         ),

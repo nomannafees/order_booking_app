@@ -88,3 +88,10 @@ String dateTimeText(DateTime time) {
   final period = time.hour >= 12 ? 'PM' : 'AM';
   return '${time.day} ${_months[time.month - 1]} ${time.year} • $hour:$minute $period';
 }
+// "2026-12-16" -> "16 Dec 2026"
+String longDateText(String date) {
+  final parts = date.split(RegExp(r'[T ]')).first.split('-');
+  final month = parts.length > 2 ? int.tryParse(parts[1]) : null;
+  if (month == null || month < 1 || month > 12) return date;
+  return '${int.tryParse(parts[2]) ?? parts[2]} ${_months[month - 1]} ${parts[0]}';
+}

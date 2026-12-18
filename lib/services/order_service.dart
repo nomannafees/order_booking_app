@@ -37,10 +37,32 @@ class OrderService {
     await ApiClient().post(ApiConstants.orderBooking, body: body);
   }
 
-  // The orders list, one page at a time
-  Future<OrderPage> getPage(int page) async {
+  // The orders list, one page at a time.
+  // customerId: only the orders of that customer (customer detail page).
+  // search: text typed in the search box. date: "2026-12-16" from the calendar.
+  // A booker sees only his own orders. The owner sees all the orders.
+  Future<OrderPage> getPage(
+      int page, {
+        String? customerId,
+        String search = '',
+        String? date,
+      }) async {
+    final role = await TokenStorage.readRole();
+    final bookerId = await TokenStorage.readBookerID();
+
+    final query = {
+      'page': '$page',
+      if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
+      if (search.isNotEmpty) 'search': search,
+      // If your API uses another name for the date, change 'date' here only
+      if (date != null && date.isNotEmpty) 'date': date,
+      // The owner sends no booker_id, so all the orders come back
+      if (role != 'owner' && bookerId != null && bookerId.isNotEmpty)
+        'booker_id': bookerId,
+    };
+
     final url = Uri.parse(ApiConstants.orders)
-        .replace(queryParameters: {'page': '$page'})
+        .replace(queryParameters: query)
         .toString();
 
     final body = await ApiClient().get(url);

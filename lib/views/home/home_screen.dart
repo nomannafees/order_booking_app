@@ -278,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icon(_isSearching ? Icons.close : Icons.search),
                   onPressed: _toggleSearch,
                 ),
-
+              const CartIconButton(),
               PopupMenuButton<String>(
                 position: PopupMenuPosition.under,
                 offset: const Offset(0, 8),

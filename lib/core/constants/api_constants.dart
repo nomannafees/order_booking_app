@@ -33,4 +33,10 @@ class ApiConstants {
     if (bookerId == null || bookerId.isEmpty) return url;
     return '$url?booker_id=$bookerId';
   }
+  // Debit / credit transactions of one customer
+  static String customerTransactions(String customerId, {String? bookerId}) {
+    final url = '$baseUrl/customers/$customerId/transactions';
+    if (bookerId == null || bookerId.isEmpty) return url;
+    return '$url?booker_id=$bookerId';
+  }
 }
