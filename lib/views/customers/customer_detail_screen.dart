@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
@@ -203,12 +204,31 @@ class _HeaderCard extends StatelessWidget {
     required this.area,
   });
 
+  // Soft decorative circle in the background
+  Widget _circle(double size, double alpha) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: alpha),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: AppColors.primaryGradient,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primaryLight.withValues(alpha: 0.70),
+            AppColors.primaryDark.withValues(alpha: 0.75),
+          ],
+        ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -218,66 +238,87 @@ class _HeaderCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.storefront_outlined,
-                  color: Colors.white,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      detail.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Code: ${detail.code}',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Positioned(
+            right: -30,
+            top: -30,
+            child: _circle(130, 0.10),
           ),
-          const SizedBox(height: 12),
-          const Divider(color: Colors.white24, height: 1),
-          const SizedBox(height: 12),
-          if (detail.address.isNotEmpty)
-            _HeaderLine(icon: Icons.location_on_outlined, text: detail.address),
-          if (area.isNotEmpty)
-            _HeaderLine(icon: Icons.map_outlined, text: area),
-          if (phone.isNotEmpty)
-            _HeaderLine(icon: Icons.phone_outlined, text: phone),
-          if (detail.bookerName.isNotEmpty)
-            _HeaderLine(
-              icon: Icons.badge_outlined,
-              text: 'Booker: ${detail.bookerName}',
-            ),
+          Positioned(
+            right: 40,
+            bottom: -50,
+            child: _circle(100, 0.08),
+          ),
+
+         Padding(
+           padding: const EdgeInsets.symmetric(
+             horizontal: 20,
+             vertical: 10,
+           ),
+           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.storefront_outlined,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          detail.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Code: ${detail.code}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(color: Colors.white24, height: 1),
+              const SizedBox(height: 12),
+              if (detail.address.isNotEmpty)
+                _HeaderLine(icon: Icons.location_on_outlined, text: detail.address),
+              if (area.isNotEmpty)
+                _HeaderLine(icon: Icons.map_outlined, text: area),
+              if (phone.isNotEmpty)
+                _HeaderLine(icon: Icons.phone_outlined, text: phone),
+              if (detail.bookerName.isNotEmpty)
+                _HeaderLine(
+                  icon: Icons.badge_outlined,
+                  text: 'Booker: ${detail.bookerName}',
+                ),
+            ],
+                   ),
+         ),
         ],
       ),
     );
