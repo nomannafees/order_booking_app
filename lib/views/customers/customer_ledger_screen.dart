@@ -6,6 +6,12 @@ import '../../models/ledger_entry_model.dart';
 import '../../services/ledger_service.dart';
 import '../../widgets/app_filter_chip.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/empty_state_view.dart';
+import '../../widgets/payment_sheet.dart';
+import '../../core/storage/token_storage.dart';
+import '../../widgets/booker_picker_sheet.dart';
+import 'dart:async';
+import '../../widgets/skeletons.dart';
 
 const _debitColor = AppColors.error; // red
 const _creditColor = AppColors.primary; // green
@@ -26,49 +32,207 @@ class CustomerLedgerScreen extends StatefulWidget {
 }
 
 class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
-  CustomerLedger? _ledger;
+
+  final _scrollController = ScrollController();
+  final List<LedgerEntry> _entries = [];
+  CustomerLedger? _summary; // the totals from the latest first page
+
+  int _nextPage = 1;
+  bool _hasMore = true;
+  int _requestId = 0; // a newer load makes older ones ignored
+
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _loadMoreFailed = false;
   String? _error;
+
   String _filter = 'all'; // all, debit or credit
+  DateTime? _date; // null = all dates
+
+  String? get _dateText => _date == null ? null : dateKey(_date!);
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _scrollController.addListener(_onScroll);
+    _loadFirstPage();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
-    try {
-      final ledger = await LedgerService().getLedger(widget.customerId);
-      if (!mounted) return;
-      setState(() => _ledger = ledger);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _error = e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'Could not load the transactions.');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+  void _onScroll() {
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 300 && !_loadMoreFailed) {
+      _loadMore();
     }
   }
 
-  // The lines that match the filter, newest first.
-  // The opening balance is only shown in "All" (the totals do not include it).
-  List<LedgerEntry> get _visible {
-    final all = _ledger?.entries ?? <LedgerEntry>[];
+  // Start again from page 1 (shows the shimmer)
+  void _reload() {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+      _entries.clear();
+      _nextPage = 1;
+      _hasMore = true;
+      _loadMoreFailed = false;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    _loadFirstPage();
+  }
 
-    final list = switch (_filter) {
-      'debit' => all.where((e) => !e.isOpening && e.isDebit).toList(),
-      'credit' => all.where((e) => !e.isOpening && !e.isDebit).toList(),
-      _ => all,
-    };
-    return list.reversed.toList();
+  void _setFilter(String value) {
+    if (_filter == value) return;
+    setState(() => _filter = value);
+    _reload();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(2020),
+      lastDate: now,
+    );
+    if (picked == null) return;
+
+    setState(() => _date = picked);
+    _reload();
+  }
+
+  void _clearDate() {
+    setState(() => _date = null);
+    _reload();
+  }
+
+  // Page 1. Also used by pull-to-refresh and after a payment.
+  Future<void> _loadFirstPage() async {
+    final requestId = ++_requestId;
+
+    try {
+      final page = await LedgerService().getLedgerPage(
+        widget.customerId,
+        1,
+        date: _dateText,
+        type: _filter,
+      );
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _summary = page.ledger;
+        _entries
+          ..clear()
+          ..addAll(page.ledger.entries);
+        _hasMore = page.hasMore;
+        _nextPage = 2;
+        _loadMoreFailed = false;
+        _error = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || requestId != _requestId) return;
+      _showLoadError(e.message);
+    } catch (_) {
+      if (!mounted || requestId != _requestId) return;
+      _showLoadError('Could not load the transactions.');
+    } finally {
+      if (mounted && requestId == _requestId) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  // A failed refresh keeps the old lines and shows a message instead
+  void _showLoadError(String message) {
+    if (_entries.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } else {
+      setState(() => _error = message);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoading || _isLoadingMore || !_hasMore) return;
+
+    final requestId = _requestId;
+    setState(() {
+      _isLoadingMore = true;
+      _loadMoreFailed = false;
+    });
+
+    try {
+      final page = await LedgerService().getLedgerPage(
+        widget.customerId,
+        _nextPage,
+        date: _dateText,
+        type: _filter,
+      );
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _entries.addAll(page.ledger.entries);
+        _hasMore = page.hasMore && page.ledger.entries.isNotEmpty;
+        _nextPage++;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() => _loadMoreFailed = true);
+    } finally {
+      if (mounted) setState(() => _isLoadingMore = false);
+    }
+  }
+
+  Future<void> _receivePayment() async {
+    final isOwner = await TokenStorage.readRole() == 'owner';
+    if (!mounted) return;
+
+    String? bookerId;
+    String? bookerName;
+
+    if (isOwner) {
+      // The owner must choose the booker first
+      final booker = await showBookerPicker(context);
+      if (booker == null || !mounted) return;
+      bookerId = booker.id;
+      bookerName = booker.name;
+    } else {
+      // A booker uses his own id, saved at login
+      bookerId = await TokenStorage.readBookerID();
+    }
+
+    if (!mounted) return;
+    if (bookerId == null || bookerId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booker ID not found. Please login again.')),
+      );
+      return;
+    }
+    final id = bookerId;
+
+    final saved = await showPaymentSheet(
+      context,
+      customerName: widget.customerName,
+      bookerName: bookerName,
+      onSubmit: (amount, note) => LedgerService().receivePayment(
+        customerId: widget.customerId,
+        bookerId: id,
+        amount: amount,
+        note: note,
+      ),
+    );
+
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Payment received')),
+      );
+      _loadFirstPage(); // refresh the totals and the first 20 lines
+    }
   }
 
   Widget _buildTotals(CustomerLedger ledger) {
@@ -113,51 +277,102 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   }
 
   Widget _buildFilters() {
-    return Padding(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
+          // Date filter: a button, then the chosen date (x clears it)
+          if (_date == null)
+            ActionChip(
+              avatar: const Icon(Icons.calendar_month_outlined,
+                  size: 18, color: AppColors.primary),
+              label: const Text('Date'),
+              onPressed: _pickDate,
+            )
+          else
+            InputChip(
+              avatar: const Icon(Icons.event,
+                  size: 18, color: AppColors.primary),
+              label: Text(longDateText(_dateText!)),
+              onPressed: _pickDate, // tap to change the date
+              onDeleted: _clearDate,
+            ),
+          const SizedBox(width: 10),
+          Container(width: 1, height: 24, color: Colors.grey.shade400),
+          const SizedBox(width: 10),
+
           AppFilterChip(
             label: 'All',
             selected: _filter == 'all',
-            onTap: () => setState(() => _filter = 'all'),
+            onTap: () => _setFilter('all'),
           ),
           const SizedBox(width: 8),
           AppFilterChip(
             label: 'Debit',
             selected: _filter == 'debit',
-            onTap: () => setState(() => _filter = 'debit'),
+            onTap: () => _setFilter('debit'),
           ),
           const SizedBox(width: 8),
           AppFilterChip(
             label: 'Credit',
             selected: _filter == 'credit',
-            onTap: () => setState(() => _filter = 'credit'),
+            onTap: () => _setFilter('credit'),
           ),
         ],
       ),
     );
   }
 
+  Widget _buildFooter() {
+    if (_isLoadingMore) return const LedgerMoreShimmer();
+
+    if (_loadMoreFailed) {
+      return TextButton(
+        onPressed: _loadMore,
+        child: const Text('Could not load more. Tap to retry'),
+      );
+    }
+    return const SizedBox(height: 16);
+  }
+
+  Widget _buildList() {
+    if (_isLoading) return const LedgerListShimmer();
+    if (_error != null) return ErrorView(message: _error!, onRetry: _reload);
+
+    if (_entries.isEmpty) {
+      final isFiltered = _filter != 'all' || _date != null;
+      return EmptyStateView(
+        icon: Icons.account_balance_wallet_outlined,
+        title: isFiltered ? 'No entries found' : 'No entries yet',
+        message: isFiltered
+            ? 'Try a different date or filter.'
+            : 'Debit and credit entries will show up here.',
+        onRefresh: _loadFirstPage,
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadFirstPage,
+      child: ListView.builder(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 16),
+        itemCount: _entries.length + (_hasMore ? 1 : 0),
+        itemBuilder: (_, index) {
+          if (index == _entries.length) return _buildFooter();
+          return _EntryTile(entry: _entries[index]);
+        },
+      ),
+    );
+  }
+
   Widget _buildBody() {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) return ErrorView(message: _error!, onRetry: _load);
-
-    final entries = _visible;
-
     return Column(
       children: [
-        _buildTotals(_ledger!),
+        if (_summary != null) _buildTotals(_summary!),
         _buildFilters(),
-        Expanded(
-          child: entries.isEmpty
-              ? const Center(child: Text('No entries found'))
-              : ListView.builder(
-            padding: const EdgeInsets.only(bottom: 16),
-            itemCount: entries.length,
-            itemBuilder: (_, index) => _EntryTile(entry: entries[index]),
-          ),
-        ),
+        Expanded(child: _buildList()),
       ],
     );
   }
@@ -182,6 +397,58 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
             ),
           ],
         ),
+
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12, top: 6, bottom: 6),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _receivePayment,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.add_card_rounded,
+                          color: Colors.white,
+                          size: 19,
+                        ),
+                        SizedBox(width: 7),
+                        Text(
+                          'Add Payment',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+
       ),
       body: _buildBody(),
     );

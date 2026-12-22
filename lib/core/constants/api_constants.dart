@@ -33,10 +33,26 @@ class ApiConstants {
     if (bookerId == null || bookerId.isEmpty) return url;
     return '$url?booker_id=$bookerId';
   }
-  // Debit / credit transactions of one customer
-  static String customerTransactions(String customerId, {String? bookerId}) {
-    final url = '$baseUrl/customers/$customerId/transactions';
-    if (bookerId == null || bookerId.isEmpty) return url;
-    return '$url?booker_id=$bookerId';
+  // Debit / credit transactions of one customer.
+  // If your API uses other names, change page / per_page / date / type here only.
+  static String customerTransactions(
+      String customerId, {
+        String? bookerId,
+        int? page,
+        int? perPage,
+        String? date,
+        String? type, // 'debit' or 'credit' (null = all)
+      }) {
+    final query = <String, String>{
+      if (bookerId != null && bookerId.isNotEmpty) 'booker_id': bookerId,
+      if (page != null) 'page': '$page',
+      if (perPage != null) 'per_page': '$perPage',
+      if (date != null && date.isNotEmpty) 'date': date,
+      if (type != null && type.isNotEmpty) 'type': type,
+    };
+    return Uri.parse('$baseUrl/customers/$customerId/transactions')
+        .replace(queryParameters: query.isEmpty ? null : query)
+        .toString();
   }
+  static const String receivePayment = '$baseUrl/receive-payment';
 }

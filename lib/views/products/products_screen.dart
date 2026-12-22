@@ -10,6 +10,7 @@ import '../../widgets/error_view.dart';
 import '../../widgets/product_tile.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/app_filter_chip.dart';
+import '../../widgets/empty_state_view.dart';
 
 class ProductsScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
@@ -255,7 +256,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
         );
       }
       if (_hasMore) return const ProductListShimmer(); // still looking
-      return Center(child: Text(_emptyText));
+      return EmptyStateView(
+        icon: Icons.shopping_bag_outlined,
+        title: _emptyText,
+        message: 'Pull down to refresh.',
+        onRefresh: _loadFirstPage,
+      );
     }
 
     return RefreshIndicator(

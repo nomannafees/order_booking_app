@@ -32,29 +32,46 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    // silent = pull-to-refresh: keep the screen as it is while loading
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
 
     try {
       final detail = await _service.getDetail(widget.customer.id);
       if (!mounted) return;
-      setState(() => _detail = detail);
+      setState(() {
+        _detail = detail;
+        _error = null;
+      });
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      _showLoadError(e.message, silent);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not load the customer details.');
+      _showLoadError('Could not load the customer details.', silent);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _openOrders() {
-    Navigator.push(
+  // A failed refresh keeps the old data and shows a message instead
+  void _showLoadError(String message, bool silent) {
+    if (silent && _detail != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } else {
+      setState(() => _error = message);
+    }
+  }
+
+  Future<void> _openOrders() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => OrdersScreen(
@@ -63,10 +80,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         ),
       ),
     );
+    if (mounted) _load(silent: true);
   }
 
-  void _openLedger() {
-    Navigator.push(
+  Future<void> _openLedger() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CustomerLedgerScreen(
@@ -75,6 +93,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         ),
       ),
     );
+    if (mounted) _load(silent: true);
   }
 
   Widget _buildBody() {
@@ -82,104 +101,109 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     if (_error != null) return ErrorView(message: _error!, onRetry: _load);
 
     final detail = _detail!;
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        _HeaderCard(
-          detail: detail,
-          phone: widget.customer.phone,
-          area: widget.customer.area,
-        ),
-        const SizedBox(height: 20),
+    return RefreshIndicator(
+      onRefresh: () => _load(silent: true),
 
-        const Text(
-          'Account summary',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _StatTile(
-                label: 'Opening Balance',
-                value: detail.openingBalance,
-                icon: Icons.account_balance_wallet_outlined,
-                color: const Color(0xFF3B82F6),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _StatTile(
-                label: 'Total Sales',
-                value: detail.totalSales,
-                icon: Icons.shopping_bag_outlined,
-                color: AppColors.primaryDark,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _StatTile(
-                label: 'Payments Received',
-                value: detail.paymentsReceived,
-                icon: Icons.payments_outlined,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _StatTile(
-                label: 'Total remaining',
-                value: detail.totalRemaining,
-                icon: Icons.hourglass_bottom_rounded,
-                color: AppColors.error,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _StatTile(
-                label: 'Total Amount Due',
-                value: detail.totalBalance,
-                icon: Icons.credit_card_outlined,
-                color: const Color(0xFFF59E0B),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(14),
+        children: [
+          _HeaderCard(
+            detail: detail,
+            phone: widget.customer.phone,
+            area: widget.customer.area,
+          ),
+          const SizedBox(height: 20),
 
-        // The two buttons
-        Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.receipt_long,
-                label: 'Orders',
-                subtitle: 'All orders of this customer',
-                filled: true,
-                onTap: _openOrders,
+          const Text(
+            'Account summary',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                  label: 'Opening Balance',
+                  value: detail.openingBalance,
+                  icon: Icons.account_balance_wallet_outlined,
+                  color: const Color(0xFF3B82F6),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.swap_vert_rounded,
-                label: 'Debit / Credit',
-                subtitle: 'Payments with dates',
-                filled: false,
-                onTap: _openLedger,
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatTile(
+                  label: 'Total Sales',
+                  value: detail.totalSales,
+                  icon: Icons.shopping_bag_outlined,
+                  color: AppColors.primaryDark,
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                  label: 'Payments Received',
+                  value: detail.paymentsReceived,
+                  icon: Icons.payments_outlined,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatTile(
+                  label: 'Total remaining',
+                  value: detail.totalRemaining,
+                  icon: Icons.hourglass_bottom_rounded,
+                  color: AppColors.error,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                  label: 'Total Amount Due',
+                  value: detail.totalBalance,
+                  icon: Icons.credit_card_outlined,
+                  color: const Color(0xFFF59E0B),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // The two buttons
+          Row(
+            children: [
+              Expanded(
+                child: _ActionButton(
+                  icon: Icons.receipt_long,
+                  label: 'Orders',
+                  subtitle: 'All orders of this customer',
+                  filled: true,
+                  onTap: _openOrders,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ActionButton(
+                  icon: Icons.swap_vert_rounded,
+                  label: 'Debit / Credit',
+                  subtitle: 'Payments with dates',
+                  filled: false,
+                  onTap: _openLedger,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

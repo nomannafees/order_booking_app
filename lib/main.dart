@@ -8,15 +8,18 @@ import 'views/home/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await setupTheme(); // restores the saved theme
 
-  // Decide the first screen now, while the native splash is still showing
+  debugPrint('MAIN: start');
+  await setupTheme();
+  debugPrint('MAIN: theme done');
+
   String? token;
   try {
     token = await TokenStorage.read();
-  } catch (_) {
-    // If reading fails, treat the user as logged out
+  } catch (e) {
+    debugPrint('MAIN: token error $e');
   }
+  debugPrint('MAIN: token done, calling runApp');
 
   runApp(MyApp(isLoggedIn: token != null));
 }

@@ -7,6 +7,7 @@ import '../../widgets/app_filter_chip.dart';
 import '../../widgets/customer_tile.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/skeletons.dart';
+import '../../widgets/empty_state_view.dart';
 
 class CustomersScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
@@ -245,7 +246,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
         );
       }
       if (_hasMore) return const CustomerListShimmer(); // still looking
-      return Center(child: Text(_emptyText));
+      return EmptyStateView(
+        icon: Icons.people_alt_outlined,
+        title: _emptyText,
+        message: 'Pull down to refresh.',
+        onRefresh: _loadFirstPage,
+      );
     }
 
     return RefreshIndicator(

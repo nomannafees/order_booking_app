@@ -113,14 +113,8 @@ class CustomerTile extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text(
-                            'Balance',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textGrey,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
+
+                          // const SizedBox(height: 2),
                           Text(
                             customer.openingBalance,
                             style: const TextStyle(

@@ -10,6 +10,7 @@ import '../../widgets/customer_banner.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/product_tile.dart';
 import '../../widgets/skeletons.dart';
+import '../../widgets/empty_state_view.dart';
 
 class CategoryProductsScreen extends StatefulWidget {
   final CategoryModel category;
@@ -233,13 +234,16 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
         );
       }
       if (_hasMore) return const ProductListShimmer(); // still looking
-      if (_query.trim().isNotEmpty) {
-        return Center(child: Text('No products found for "$_query"'));
-      }
-      return Center(
-        child: Text(_inStockOnly
-            ? 'No in-stock products in this category'
-            : 'No products in this category'),
+      final searching = _query.trim().isNotEmpty;
+      return EmptyStateView(
+        icon: Icons.inventory_2_outlined,
+        title: searching ? 'No results found' : 'No products yet',
+        message: searching
+            ? 'Nothing matches "$_query".'
+            : _inStockOnly
+            ? 'No in-stock products in this category.'
+            : 'No products in this category.',
+        onRefresh: _loadFirstPage,
       );
     }
 

@@ -7,6 +7,7 @@ import '../../widgets/error_view.dart';
 import 'category_products_screen.dart';
 import '../../widgets/customer_banner.dart';
 import '../../widgets/skeletons.dart';
+import '../../widgets/empty_state_view.dart';
 
 class CategoriesScreen extends StatefulWidget {
   final ValueNotifier<String> searchQuery; // text typed in the app bar
@@ -82,12 +83,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             .toList();
 
         if (results.isEmpty) {
-          return Center(
-            child: Text(
-              text.isEmpty
-                  ? 'No categories yet'
-                  : 'No categories found for "$query"',
-            ),
+          return EmptyStateView(
+            icon: Icons.category_outlined,
+            title: text.isEmpty ? 'No categories yet' : 'No results found',
+            message: text.isEmpty
+                ? 'Pull down to refresh.'
+                : 'Nothing matches "$query".',
+            onRefresh: _load,
           );
         }
 

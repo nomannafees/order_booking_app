@@ -9,6 +9,7 @@ import '../../widgets/error_view.dart';
 import '../../widgets/order_tile.dart';
 import '../../widgets/skeletons.dart';
 import 'order_detail_screen.dart';
+import '../../widgets/empty_state_view.dart';
 
 class OrdersScreen extends StatefulWidget {
   final String? customerId; // only the orders of this customer
@@ -248,8 +249,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
     if (_orders.isEmpty) {
       final isFiltered = _search.isNotEmpty || _date != null;
-      return Center(
-        child: Text(isFiltered ? 'No orders found' : 'No orders yet'),
+      return EmptyStateView(
+        icon: Icons.receipt_long_outlined,
+        title: isFiltered ? 'No orders found' : 'No orders yet',
+        message: isFiltered
+            ? 'Try a different search or date.'
+            : 'Orders you place will show up here.',
+        onRefresh: _loadFirstPage,
       );
     }
 

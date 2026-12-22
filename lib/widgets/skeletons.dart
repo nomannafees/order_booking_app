@@ -332,3 +332,49 @@ class OrderDetailShimmer extends StatelessWidget {
     );
   }
 }
+
+// ---------------- Ledger: debit / credit rows ----------------
+class LedgerRowSkeleton extends StatelessWidget {
+  const LedgerRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: ShimmerBox(height: 78, radius: 16),
+    );
+  }
+}
+
+// Whole list while the first page loads
+class LedgerListShimmer extends StatelessWidget {
+  const LedgerListShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppShimmer(
+      child: ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 8,
+        itemBuilder: (_, __) => const LedgerRowSkeleton(),
+      ),
+    );
+  }
+}
+
+// Bottom of the list while the next page loads
+class LedgerMoreShimmer extends StatelessWidget {
+  const LedgerMoreShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const AppShimmer(
+      child: Column(
+        children: [
+          LedgerRowSkeleton(),
+          LedgerRowSkeleton(),
+        ],
+      ),
+    );
+  }
+}
