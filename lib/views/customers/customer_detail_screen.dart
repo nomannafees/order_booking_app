@@ -9,11 +9,15 @@ import '../../services/customer_service.dart';
 import '../../widgets/error_view.dart';
 import 'customer_ledger_screen.dart';
 import '../orders/orders_screen.dart';
+import '../../services/auth_service.dart';
+import '../../widgets/confirm_dialog.dart';
+import '../auth/LoginScreen.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   final CustomerModel customer; // from the list (id, phone, area)
-
-  const CustomerDetailScreen({super.key, required this.customer});
+  final bool isSelfView;
+  const CustomerDetailScreen({super.key, required this.customer, this.isSelfView = false,
+  });
 
   @override
   State<CustomerDetailScreen> createState() => _CustomerDetailScreenState();
@@ -76,7 +80,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       MaterialPageRoute(
         builder: (_) => OrdersScreen(
           customerId: widget.customer.id,
-          customerName: widget.customer.name,
+          customerName: _detail?.name ?? widget.customer.name,
         ),
       ),
     );
@@ -89,11 +93,33 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       MaterialPageRoute(
         builder: (_) => CustomerLedgerScreen(
           customerId: widget.customer.id,
-          customerName: widget.customer.name,
+          customerName: _detail?.name ?? widget.customer.name,
+          canAddPayment: !widget.isSelfView,
         ),
       ),
     );
     if (mounted) _load(silent: true);
+  }
+
+  Future<void> _logout() async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Log out?',
+      message: 'Are you sure you want to log out?',
+      confirmText: 'Log out',
+      icon: Icons.logout,
+      isDanger: true,
+    );
+    if (!confirmed || !mounted) return;
+
+    await AuthService().logout();
+    if (!mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+    );
   }
 
   Widget _buildBody() {
@@ -210,7 +236,18 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Customer details')),
+      appBar: AppBar(
+        title: Text(widget.isSelfView ? 'My account' : 'Customer details'),
+        automaticallyImplyLeading: !widget.isSelfView, // no back arrow on the first page
+        actions: [
+          if (widget.isSelfView)
+            IconButton(
+              tooltip: 'Log out',
+              icon: const Icon(Icons.logout),
+              onPressed: _logout,
+            ),
+        ],
+      ),
       body: _buildBody(),
     );
   }

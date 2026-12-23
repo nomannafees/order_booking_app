@@ -9,6 +9,7 @@ import '../../widgets/error_banner.dart';
 import '../../widgets/gradient_button.dart';
 import '../home/home_screen.dart';
 import 'RegisterScreen.dart';
+import '../../core/utils/start_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -59,9 +60,11 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
+      final screen = await buildStartScreen();
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => screen),
       );
     } on ApiException catch (e) {
       if (!mounted) return;

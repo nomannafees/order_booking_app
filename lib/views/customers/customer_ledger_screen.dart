@@ -23,11 +23,14 @@ const _openingColor = Color(0xFF3B82F6); // blue
 class CustomerLedgerScreen extends StatefulWidget {
   final String customerId;
   final String customerName;
+  final bool canAddPayment;
 
   const CustomerLedgerScreen({
     super.key,
     required this.customerId,
     required this.customerName,
+    this.canAddPayment = true,
+
   });
 
   @override
@@ -418,8 +421,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primaryDark,
               ),
             ),
@@ -427,6 +430,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
         ),
 
         actions: [
+          if (widget.canAddPayment)
           Padding(
             padding: const EdgeInsets.only(right: 12, top: 6, bottom: 6),
             child: Container(
@@ -458,7 +462,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                         ),
                         SizedBox(width: 7),
                         Text(
-                          'Add Payment',
+                          'Payment',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 13,

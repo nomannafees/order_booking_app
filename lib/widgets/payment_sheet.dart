@@ -136,7 +136,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
                     : '${widget.customerName}  •  Booker: ${widget.bookerName}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.grey),
+                style: const TextStyle(color: Colors.black54, fontSize: 18, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -162,8 +162,7 @@ class _PaymentSheetState extends State<_PaymentSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _note,
-                minLines: 2,
-                maxLines: 3,
+
                 textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
                   labelText: 'Note (optional)',

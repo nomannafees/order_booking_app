@@ -2,6 +2,7 @@ import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../core/storage/token_storage.dart';
+
 import 'package:flutter/foundation.dart';
 
 class AuthService {
@@ -34,6 +35,16 @@ class AuthService {
     }
     debugPrint('Role: $role');
     debugPrint('Booker ID: $bookerID');
+
+    // Save Customer ID (customer logins only)
+    final customerID = _findCustomerID(body);
+    if (role == 'customer') {
+      if (customerID == null) {
+        await TokenStorage.clear(); // do not stay half logged in
+        throw const ApiException('This customer account has no customer id.');
+      }
+      await TokenStorage.saveCustomerID(customerID);
+    }
   }
 
   Future<void> register({
@@ -65,7 +76,6 @@ class AuthService {
     return token?.toString();
   }
 
-
   String? _findBookerID(Map<String, dynamic> body) {
     final data = body['data'];
 
@@ -76,6 +86,7 @@ class AuthService {
 
     return null;
   }
+
   // Looks for "role_get" in the login response (lowercase, so "Owner" == "owner")
   String _findRole(Map<String, dynamic> body) {
     final data = body['data'];
@@ -94,5 +105,17 @@ class AuthService {
       return text.toString().trim().toLowerCase();
     }
     return '';
+  }
+  // Looks for the customer id in the common places of the response
+  String? _findCustomerID(Map<String, dynamic> body) {
+    final data = body['data'];
+    if (data is! Map) return null;
+
+    final user = data['user'];
+    final customer = data['customer'];
+    final id = data['customer_id'] ??
+        (customer is Map ? customer['id'] : null) ??
+        (user is Map ? user['customer_id'] : null);
+    return id?.toString();
   }
 }

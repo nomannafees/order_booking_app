@@ -5,29 +5,28 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'views/auth/LoginScreen.dart';
 import 'views/home/home_screen.dart';
+import '../../core/utils/start_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  debugPrint('MAIN: start');
-  await setupTheme();
-  debugPrint('MAIN: theme done');
+  final themeReady = setupTheme();
 
   String? token;
   try {
     token = await TokenStorage.read();
-  } catch (e) {
-    debugPrint('MAIN: token error $e');
-  }
-  debugPrint('MAIN: token done, calling runApp');
+  } catch (_) {}
+  await themeReady;
 
-  runApp(MyApp(isLoggedIn: token != null));
+  final Widget home =
+  token != null ? await buildStartScreen() : const LoginScreen();
+
+  runApp(MyApp(home: home));
 }
 
 class MyApp extends StatelessWidget {
-  final bool isLoggedIn;
+  final Widget home;
 
-  const MyApp({super.key, required this.isLoggedIn});
+  const MyApp({super.key, required this.home});
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +39,7 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: mode,
-          home: isLoggedIn ? const HomeScreen() : const LoginScreen(),
+            home: home,
           builder: (context, child) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
             final icons = isDark ? Brightness.light : Brightness.dark;
