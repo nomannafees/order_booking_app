@@ -52,10 +52,44 @@ class LedgerService {
   static const pageSize = 20;
 
   // One page of 20 lines. type: 'all', 'debit' or 'credit'.
+  // Future<LedgerPage> getLedgerPage(
+  //     String customerId,
+  //     int page, {
+  //       String? date,
+  //       String type = 'all',
+  //     }) async {
+  //   final bookerId = await TokenStorage.readBookerID();
+  //
+  //   final body = await ApiClient().get(
+  //     ApiConstants.customerTransactions(
+  //       customerId,
+  //       bookerId: bookerId,
+  //       page: page,
+  //       perPage: pageSize,
+  //       date: date,
+  //       type: type == 'all' ? null : type,
+  //     ),
+  //   );
+  //
+  //   if (body['transactions'] is! List) {
+  //     throw const ApiException('The transactions were not understood.');
+  //   }
+  //
+  //   final ledger = CustomerLedger.fromJson(body);
+  //   final received = ledger.entries.length;
+  //
+  //   return LedgerPage(
+  //     ledger: ledger,
+  //     // a page shorter than 20 is always the last one
+  //     hasMore: hasMorePages(body, page, received) && received >= pageSize,
+  //   );
+  // }
+
   Future<LedgerPage> getLedgerPage(
       String customerId,
       int page, {
-        String? date,
+        String? fromDate,
+        String? toDate,
         String type = 'all',
       }) async {
     final bookerId = await TokenStorage.readBookerID();
@@ -66,22 +100,30 @@ class LedgerService {
         bookerId: bookerId,
         page: page,
         perPage: pageSize,
-        date: date,
+        fromDate: fromDate,
+        toDate: toDate,
         type: type == 'all' ? null : type,
       ),
     );
 
     if (body['transactions'] is! List) {
-      throw const ApiException('The transactions were not understood.');
+      throw const ApiException(
+        'The transactions were not understood.',
+      );
     }
 
     final ledger = CustomerLedger.fromJson(body);
-    final received = ledger.entries.length;
+
+    final pagination = body['pagination'];
+
+    final hasMore = pagination is Map
+        ? pagination['has_more_pages'] == true
+        : false;
 
     return LedgerPage(
       ledger: ledger,
-      // a page shorter than 20 is always the last one
-      hasMore: hasMorePages(body, page, received) && received >= pageSize,
+      hasMore: hasMore,
     );
   }
+
 }

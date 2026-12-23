@@ -38,19 +38,33 @@ class ApiConstants {
   static String customerTransactions(
       String customerId, {
         String? bookerId,
-        int? page,
-        int? perPage,
-        String? date,
-        String? type, // 'debit' or 'credit' (null = all)
+        int page = 1,
+        int perPage = 15,
+        String? fromDate,
+        String? toDate,
+        String? type,
       }) {
-    final query = <String, String>{
-      if (bookerId != null && bookerId.isNotEmpty) 'booker_id': bookerId,
-      if (page != null) 'page': '$page',
-      if (perPage != null) 'per_page': '$perPage',
-      if (date != null && date.isNotEmpty) 'date': date,
-      if (type != null && type.isNotEmpty) 'type': type,
-    };
-    return Uri.parse('$baseUrl/customers/$customerId/transactions')
+      final query = <String, String>{
+        'page': page.toString(),
+        'per_page': perPage.toString(),
+      };
+
+      if (bookerId != null && bookerId.isNotEmpty) {
+        query['booker_id'] = bookerId;
+      }
+
+      if (fromDate != null) {
+        query['from_date'] = fromDate;
+      }
+
+      if (toDate != null) {
+        query['to_date'] = toDate;
+      }
+
+      if (type != null) {
+        query['type'] = type;
+      }
+      return Uri.parse('$baseUrl/customers/$customerId/transactions')
         .replace(queryParameters: query.isEmpty ? null : query)
         .toString();
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/utils/formatters.dart';
@@ -10,7 +11,9 @@ import '../../widgets/empty_state_view.dart';
 import '../../widgets/payment_sheet.dart';
 import '../../core/storage/token_storage.dart';
 import '../../widgets/booker_picker_sheet.dart';
+
 import 'dart:async';
+
 import '../../widgets/skeletons.dart';
 
 const _debitColor = AppColors.error; // red
@@ -32,7 +35,6 @@ class CustomerLedgerScreen extends StatefulWidget {
 }
 
 class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
-
   final _scrollController = ScrollController();
   final List<LedgerEntry> _entries = [];
   CustomerLedger? _summary; // the totals from the latest first page
@@ -46,10 +48,20 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   bool _loadMoreFailed = false;
   String? _error;
 
-  String _filter = 'all'; // all, debit or credit
-  DateTime? _date; // null = all dates
+  String _filter = 'all';
 
-  String? get _dateText => _date == null ? null : dateKey(_date!);
+  DateTimeRange? _dateRange;
+
+  String? get _fromDate =>
+      _dateRange == null ? null : dateKey(_dateRange!.start);
+
+  String? get _toDate => _dateRange == null ? null : dateKey(_dateRange!.end);
+
+  String get _dateRangeText {
+    if (_dateRange == null) return 'Date';
+
+    return '${longDateText(_fromDate!)} - ${longDateText(_toDate!)}';
+  }
 
   @override
   void initState() {
@@ -92,21 +104,29 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
+    final picked = await showDateRangePicker(
       context: context,
-      initialDate: _date ?? now,
       firstDate: DateTime(2020),
-      lastDate: now,
+      lastDate: DateTime.now(),
+      initialDateRange: _dateRange,
+      helpText: 'Select date range',
+      saveText: 'Apply',
     );
-    if (picked == null) return;
 
-    setState(() => _date = picked);
-    _reload();
+    if (picked != null) {
+      setState(() {
+        _dateRange = picked;
+      });
+
+      _reload();
+    }
   }
 
   void _clearDate() {
-    setState(() => _date = null);
+    setState(() {
+      _dateRange = null;
+    });
+
     _reload();
   }
 
@@ -118,7 +138,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       final page = await LedgerService().getLedgerPage(
         widget.customerId,
         1,
-        date: _dateText,
+        fromDate: _fromDate,
+        toDate: _toDate,
         type: _filter,
       );
       if (!mounted || requestId != _requestId) return;
@@ -149,9 +170,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   // A failed refresh keeps the old lines and shows a message instead
   void _showLoadError(String message) {
     if (_entries.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } else {
       setState(() => _error = message);
     }
@@ -170,7 +190,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       final page = await LedgerService().getLedgerPage(
         widget.customerId,
         _nextPage,
-        date: _dateText,
+        fromDate: _fromDate,
+        toDate: _toDate,
         type: _filter,
       );
       if (!mounted || requestId != _requestId) return;
@@ -209,7 +230,9 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     if (!mounted) return;
     if (bookerId == null || bookerId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Booker ID not found. Please login again.')),
+        const SnackBar(
+          content: Text('Booker ID not found. Please login again.'),
+        ),
       );
       return;
     }
@@ -228,9 +251,8 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     );
 
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Payment received')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Payment received')));
       _loadFirstPage(); // refresh the totals and the first 20 lines
     }
   }
@@ -283,19 +305,25 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
       child: Row(
         children: [
           // Date filter: a button, then the chosen date (x clears it)
-          if (_date == null)
+          if (_dateRange == null)
             ActionChip(
-              avatar: const Icon(Icons.calendar_month_outlined,
-                  size: 18, color: AppColors.primary),
+              avatar: const Icon(
+                Icons.calendar_month_outlined,
+                size: 18,
+                color: AppColors.primary,
+              ),
               label: const Text('Date'),
               onPressed: _pickDate,
             )
           else
             InputChip(
-              avatar: const Icon(Icons.event,
-                  size: 18, color: AppColors.primary),
-              label: Text(longDateText(_dateText!)),
-              onPressed: _pickDate, // tap to change the date
+              avatar: const Icon(
+                Icons.calendar_month,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              label: Text(_dateRangeText),
+              onPressed: _pickDate,
               onDeleted: _clearDate,
             ),
           const SizedBox(width: 10),
@@ -341,7 +369,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
     if (_error != null) return ErrorView(message: _error!, onRetry: _reload);
 
     if (_entries.isEmpty) {
-      final isFiltered = _filter != 'all' || _date != null;
+      final isFiltered = _filter != 'all' || _dateRange != null;
       return EmptyStateView(
         icon: Icons.account_balance_wallet_outlined,
         title: isFiltered ? 'No entries found' : 'No entries yet',
@@ -419,10 +447,7 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
                   borderRadius: BorderRadius.circular(14),
                   onTap: _receivePayment,
                   child: const Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -448,7 +473,6 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
             ),
           ),
         ],
-
       ),
       body: _buildBody(),
     );
@@ -640,10 +664,7 @@ class _EntryTile extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Bal: ${formatAmount(entry.balance)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textGrey,
-                ),
+                style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
               ),
             ],
           ),
