@@ -6,12 +6,14 @@ class OrderModel {
   final List<CartItem> items;
   final double total;
   final DateTime createdAt;
+  final int itemsCount;
 
   const OrderModel({
     required this.customer,
     required this.items,
     required this.total,
     required this.createdAt,
+    this.itemsCount = 0,
   });
 
   // The shape we will send to the API later (rename the keys to match it)

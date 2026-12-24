@@ -10,6 +10,7 @@ import '../../widgets/order_tile.dart';
 import '../../widgets/skeletons.dart';
 import 'order_detail_screen.dart';
 import '../../widgets/empty_state_view.dart';
+import '../../widgets/app_date_range_filter.dart';
 
 class OrdersScreen extends StatefulWidget {
   final String? customerId; // only the orders of this customer
@@ -33,7 +34,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   bool _isSearching = false; // is the search box open?
   String _search = ''; // the search text currently applied
-  DateTime? _date; // the date chosen in the calendar (null = all dates)
+  DateTimeRange? _dateRange; // the date chosen in the calendar (null = all dates)
 
   // Every load gets a number. If a newer load starts, the older one is ignored.
   int _requestId = 0;
@@ -44,8 +45,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String? _error;
 
   // "2026-12-16" or null, the format the API understands
-  String? get _dateText => _date == null ? null : dateKey(_date!);
+  String? get _fromDate =>
+      _dateRange == null ? null : dateKey(_dateRange!.start);
 
+  String? get _toDate =>
+      _dateRange == null ? null : dateKey(_dateRange!.end);
   @override
   void initState() {
     super.initState();
@@ -113,25 +117,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     });
   }
 
-  // Calendar icon: choose a date
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date ?? now,
-      firstDate: DateTime(2020),
-      lastDate: now,
-    );
-    if (picked == null) return; // the user closed the calendar
 
-    setState(() => _date = picked);
-    _reload();
-  }
-
-  void _clearDate() {
-    setState(() => _date = null);
-    _reload();
-  }
 
   // Page 1. Also used by pull-to-refresh.
   Future<void> _loadFirstPage() async {
@@ -142,7 +128,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         1,
         customerId: widget.customerId,
         search: _search,
-        date: _dateText,
+        fromDate: _fromDate,
+        toDate: _toDate,
       );
       if (!mounted || requestId != _requestId) return; // a newer load started
 
@@ -183,7 +170,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _nextPage,
         customerId: widget.customerId,
         search: _search,
-        date: _dateText,
+        fromDate: _fromDate,
+        toDate: _toDate,
       );
       if (!mounted || requestId != _requestId) return;
 
@@ -217,19 +205,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   // Shows the chosen date. The x removes it.
-  Widget _buildDateChip() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Chip(
-          avatar: const Icon(Icons.event, size: 18, color: AppColors.primary),
-          label: Text('Date: ${longDateText(_dateText!)}'),
-          onDeleted: _clearDate,
-        ),
-      ),
-    );
-  }
+  // Widget _buildDateChip() {
+  //   return Padding(
+  //     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+  //     child: Align(
+  //       alignment: Alignment.centerLeft,
+  //       child: Chip(
+  //         avatar: const Icon(Icons.event, size: 18, color: AppColors.primary),
+  //         label: Text('Date: ${longDateText(_dateText!)}'),
+  //         onDeleted: _clearDate,
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildBody() {
     if (_isLoading) return const OrderListShimmer();
@@ -248,7 +236,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
 
     if (_orders.isEmpty) {
-      final isFiltered = _search.isNotEmpty || _date != null;
+      final isFiltered = _search.isNotEmpty || _dateRange != null;
       return EmptyStateView(
         icon: Icons.receipt_long_outlined,
         title: isFiltered ? 'No orders found' : 'No orders yet',
@@ -320,8 +308,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.primaryDark,
                 ),
               ),
@@ -329,28 +317,37 @@ class _OrdersScreenState extends State<OrdersScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Search by date',
+            tooltip: 'Filter by date range',
             icon: Icon(
-              _date == null
+              _dateRange == null
                   ? Icons.calendar_month_outlined
                   : Icons.calendar_month,
-              color: _date == null ? null : AppColors.primary,
+              color: _dateRange == null ? null : AppColors.primary,
             ),
-            onPressed: _pickDate,
+            onPressed: () async {
+              final picked = await AppDateRangeFilter.pickRange(
+                context,
+                _dateRange,
+              );
+
+              if (picked != null) {
+                setState(() => _dateRange = picked);
+                _reload();
+              }
+            },
           ),
-          IconButton(
-            tooltip: _isSearching ? 'Close search' : 'Search',
-            icon: Icon(_isSearching ? Icons.close : Icons.search),
-            onPressed: _toggleSearch,
-          ),
+          if (_dateRange != null)
+            IconButton(
+              tooltip: 'Clear date filter',
+              icon: const Icon(Icons.filter_alt_off_rounded),
+              onPressed: () {
+                setState(() => _dateRange = null);
+                _reload();
+              },
+            ),
         ],
       ),
-      body: Column(
-        children: [
-          if (_date != null) _buildDateChip(),
-          Expanded(child: _buildBody()),
-        ],
-      ),
+      body: _buildBody(),
     );
   }
 }

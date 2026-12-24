@@ -12,6 +12,7 @@ class RecentOrder {
   final double total;
   final double paid;
   final double remaining;
+  final int itemsCount;
 
   const RecentOrder({
     required this.id,
@@ -22,6 +23,7 @@ class RecentOrder {
     required this.total,
     required this.paid,
     required this.remaining,
+    this.itemsCount = 0,
   });
 
   factory RecentOrder.fromJson(Map<String, dynamic> json) {
@@ -38,6 +40,7 @@ class RecentOrder {
       total: _toDouble(json['grand_total']),
       paid: _toDouble(json['pay']),
       remaining: _toDouble(json['remaining']),
+      itemsCount: _toInt(json['total_items']),
     );
   }
 

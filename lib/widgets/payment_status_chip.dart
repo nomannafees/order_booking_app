@@ -23,7 +23,7 @@ class PaymentStatusChip extends StatelessWidget {
       ),
       child: Text(
         status,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _color),
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: _color),
       ),
     );
   }

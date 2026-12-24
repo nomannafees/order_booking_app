@@ -45,18 +45,29 @@ class OrderService {
       int page, {
         String? customerId,
         String search = '',
-        String? date,
+        String? fromDate,
+        String? toDate,
       }) async {
     final role = await TokenStorage.readRole();
     final bookerId = await TokenStorage.readBookerID();
 
     final query = {
       'page': '$page',
-      if (customerId != null && customerId.isNotEmpty) 'customer_id': customerId,
-      if (search.isNotEmpty) 'search': search,
-      // If your API uses another name for the date, change 'date' here only
-      if (date != null && date.isNotEmpty) 'date': date,
-      // The owner sends no booker_id, so all the orders come back
+
+      if (customerId != null && customerId.isNotEmpty)
+        'customer_id': customerId,
+
+      if (search.isNotEmpty)
+        'search': search,
+
+      // Date range filters
+      if (fromDate != null && fromDate.isNotEmpty)
+        'from_date': fromDate,
+
+      if (toDate != null && toDate.isNotEmpty)
+        'to_date': toDate,
+
+      // Owner sees all orders; booker sees their own orders
       if (role != 'owner' && bookerId != null && bookerId.isNotEmpty)
         'booker_id': bookerId,
     };

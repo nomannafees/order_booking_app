@@ -79,66 +79,66 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _headerCard(BuildContext context, OrderDetail order) {
-    return _card(
-      context,
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: const BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.receipt_long, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      order.invoiceNo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      order.dateText,
-                      style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
-                    ),
-                  ],
-                ),
-              ),
-              PaymentStatusChip(status: order.paymentStatus),
-            ],
-          ),
-          const Divider(height: 28),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Grand total',
-                style: TextStyle(fontSize: 14, color: AppColors.textGrey),
-              ),
-              Text(
-                order.total.toStringAsFixed(2),
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryDark,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  // Widget _headerCard(BuildContext context, OrderDetail order) {
+  //   return _card(
+  //     context,
+  //     child: Column(
+  //       children: [
+  //         Row(
+  //           children: [
+  //             Container(
+  //               width: 48,
+  //               height: 48,
+  //               decoration: const BoxDecoration(
+  //                 gradient: AppColors.primaryGradient,
+  //                 shape: BoxShape.circle,
+  //               ),
+  //               child: const Icon(Icons.receipt_long, color: Colors.white),
+  //             ),
+  //             const SizedBox(width: 12),
+  //             Expanded(
+  //               child: Column(
+  //                 crossAxisAlignment: CrossAxisAlignment.start,
+  //                 children: [
+  //                   Text(
+  //                     order.invoiceNo,
+  //                     maxLines: 1,
+  //                     overflow: TextOverflow.ellipsis,
+  //                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+  //                   ),
+  //                   const SizedBox(height: 2),
+  //                   Text(
+  //                     order.dateText,
+  //                     style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ),
+  //             // PaymentStatusChip(status: order.paymentStatus),
+  //           ],
+  //         ),
+  //         const Divider(height: 28),
+  //         Row(
+  //           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //           children: [
+  //             const Text(
+  //               'Bill Amount',
+  //               style: TextStyle(fontSize: 14, color: AppColors.textGrey),
+  //             ),
+  //             Text(
+  //               order.total.toStringAsFixed(2),
+  //               style: const TextStyle(
+  //                 fontSize: 26,
+  //                 fontWeight: FontWeight.w800,
+  //                 color: AppColors.primaryDark,
+  //               ),
+  //             ),
+  //           ],
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 
   Widget _infoRow(IconData icon, String text) {
     return Padding(
@@ -187,7 +187,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 2),
+                // const SizedBox(height: 2),
                 Text(
                   '$qty × ${item.price.toStringAsFixed(2)}',
                   style: const TextStyle(fontSize: 14, color: AppColors.textGrey),
@@ -235,7 +235,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Widget _amountRow(String label, double value, {Color? color, bool bold = false}) {
     final style = TextStyle(
-      fontSize: bold ? 18 : 15,
+      fontSize: bold ? 22 : 18,
       fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
       color: color,
     );
@@ -258,10 +258,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       child: Column(
         children: [
           _amountRow('Total', order.total),
-          _amountRow('Paid', order.paid, color: AppColors.primaryDark),
+          _amountRow('Discount', 0, color: AppColors.primaryDark),
           const Divider(height: 20),
           _amountRow(
-            'Remaining',
+            'Grand Total',
             order.remaining,
             color: order.remaining > 0 ? AppColors.error : AppColors.primaryDark,
             bold: true,
@@ -295,8 +295,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          _headerCard(context, order),
-          const SizedBox(height: 16),
+          // _headerCard(context, order),
+          // const SizedBox(height: 16),
           _customerCard(context, order),
           _sectionTitle('Items (${order.items.length})'),
           _itemsCard(context, order),

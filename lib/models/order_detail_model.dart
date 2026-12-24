@@ -96,5 +96,5 @@ class OrderDetail {
     return 'Unpaid';
   }
 
-  String get dateText => shortDateText(date);
+  String get dateText => longDateText(date);
 }
