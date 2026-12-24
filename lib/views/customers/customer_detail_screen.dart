@@ -12,6 +12,7 @@ import '../orders/orders_screen.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../auth/LoginScreen.dart';
+import '../settings/settings_screen.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   final CustomerModel customer; // from the list (id, phone, area)
@@ -241,10 +242,36 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         automaticallyImplyLeading: !widget.isSelfView, // no back arrow on the first page
         actions: [
           if (widget.isSelfView)
-            IconButton(
-              tooltip: 'Log out',
-              icon: const Icon(Icons.logout),
-              onPressed: _logout,
+            PopupMenuButton<String>(
+              // the default icon is the three dots
+              onSelected: (value) {
+                if (value == 'settings') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  );
+                } else if (value == 'logout') {
+                  _logout();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'settings',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.settings_outlined),
+                    title: Text('Settings'),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'logout',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.logout, color: AppColors.error),
+                    title: Text('Log out'),
+                  ),
+                ),
+              ],
             ),
         ],
       ),

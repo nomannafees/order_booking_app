@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/constants/app_colors.dart';
 import 'app_shimmer.dart';
+import 'package:flutter/foundation.dart';
+
 class AppNetworkImage extends StatelessWidget {
   final String? url;
   final double size;
@@ -37,7 +39,10 @@ class AppNetworkImage extends StatelessWidget {
           if (progress == null) return child; // finished loading
           return AppShimmer(child: ShimmerBox(width: size, height: size, radius: 0));
         },
-        errorBuilder: (_, __, ___) => _placeholder(),
+        errorBuilder: (_, error, __) {
+          debugPrint('IMAGE FAILED: $url -> $error');
+          return _placeholder();
+        },
       ),
     );
   }

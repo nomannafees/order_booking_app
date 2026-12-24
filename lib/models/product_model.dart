@@ -1,5 +1,5 @@
 import '../core/constants/api_constants.dart';
-
+import 'package:flutter/foundation.dart';
 class ProductModel {
   final String id;
   final String name;
@@ -23,6 +23,7 @@ class ProductModel {
   double get price => double.tryParse(salePrice) ?? 0;
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
+    debugPrint('PRODUCT ${json['id']}: image=${json['image']} image_url=${json['image_url']}');
     // "category" is plain text here, but can also be an object with a name
     final category = json['category'];
     final categoryName = category is Map

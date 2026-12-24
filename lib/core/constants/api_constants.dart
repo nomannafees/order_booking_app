@@ -6,12 +6,18 @@ class ApiConstants {
   // Address images are served from (no /api at the end)
   static const String siteUrl = 'https://sms-sas.hexalogicx.com';
 
-// Turns an image path from the API into a full URL
+  // Turns an image path from the API into a full URL
   static String? imageUrl(dynamic path) {
     final value = path?.toString();
     if (value == null || value.isEmpty) return null;
     if (value.startsWith('http')) return value; // already a full URL
-    return value.startsWith('/') ? '$siteUrl$value' : '$siteUrl/$value';
+
+    var clean = value.startsWith('/') ? value.substring(1) : value;
+
+    // Files are served from /storage. Some paths already include it
+    if (!clean.startsWith('storage/')) clean = 'storage/$clean';
+
+    return '$siteUrl/$clean';
   }
 
   static const String login = '$baseUrl/auth/login';

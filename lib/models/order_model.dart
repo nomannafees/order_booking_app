@@ -24,6 +24,7 @@ class OrderModel {
     'sale_date': createdAt.toIso8601String().substring(0, 10), // 2026-12-11
     'pay': 0,
     'total_discount': 0,
+    'itemsCount': 1,
     'items': items
         .map((item) => {
       'product_id': _asNumber(item.product.id),
