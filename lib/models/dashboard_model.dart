@@ -1,4 +1,5 @@
 import '../core/utils/formatters.dart';
+import '../core/utils/json_helpers.dart';
 
 double _toDouble(dynamic value) => double.tryParse('$value') ?? 0;
 int _toInt(dynamic value) => int.tryParse('$value') ?? 0;
@@ -13,6 +14,7 @@ class RecentOrder {
   final double paid;
   final double remaining;
   final int itemsCount;
+  final String time;
 
   const RecentOrder({
     required this.id,
@@ -24,6 +26,7 @@ class RecentOrder {
     required this.paid,
     required this.remaining,
     this.itemsCount = 0,
+    this.time = '',
   });
 
   factory RecentOrder.fromJson(Map<String, dynamic> json) {
@@ -37,6 +40,7 @@ class RecentOrder {
       customerId: json['customer_id']?.toString() ?? '',
       customerName: name?.toString() ?? '',
       date: json['sale_date']?.toString() ?? '',
+      time: apiTimeText(firstValue(json, ['created_at'])),
       total: _toDouble(json['grand_total']),
       paid: _toDouble(json['pay']),
       remaining: _toDouble(json['remaining']),

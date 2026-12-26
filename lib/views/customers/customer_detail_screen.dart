@@ -13,6 +13,7 @@ import '../../services/auth_service.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../auth/LoginScreen.dart';
 import '../settings/settings_screen.dart';
+import '../../widgets/app_menu_item.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   final CustomerModel customer; // from the list (id, phone, area)
@@ -241,38 +242,45 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         title: Text(widget.isSelfView ? 'My account' : 'Customer details'),
         automaticallyImplyLeading: !widget.isSelfView, // no back arrow on the first page
         actions: [
-          if (widget.isSelfView)
-            PopupMenuButton<String>(
-              // the default icon is the three dots
-              onSelected: (value) {
-                if (value == 'settings') {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                } else if (value == 'logout') {
-                  _logout();
-                }
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'settings',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.settings_outlined),
-                    title: Text('Settings'),
-                  ),
+
+            if (widget.isSelfView)
+              PopupMenuButton<String>(
+                position: PopupMenuPosition.under,
+                offset: const Offset(0, 8),
+                icon: const Icon(Icons.more_vert),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF1E1E1E)
+                    : Colors.white,
+                surfaceTintColor: Colors.transparent,
+                elevation: 8,
+                shadowColor: Colors.black26,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                PopupMenuItem(
-                  value: 'logout',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.logout, color: AppColors.error),
-                    title: Text('Log out'),
+                onSelected: (value) {
+                  if (value == 'orders') _openOrders();
+                  if (value == 'settings') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    );
+                  }
+                  if (value == 'logout') _logout();
+                },
+                itemBuilder: (_) => [
+                  appMenuItem('orders', Icons.receipt_long_outlined, 'Orders'),
+                  appMenuItem('settings', Icons.settings_outlined, 'Settings'),
+                  PopupMenuDivider(
+                    height: 1,
+                    thickness: 1,
+                    color: Colors.grey.shade300,
+                    indent: 16,
+                    endIndent: 16,
                   ),
-                ),
-              ],
-            ),
+                  appMenuItem('logout', Icons.logout, 'Logout',
+                      color: AppColors.error),
+                ],
+              ),
         ],
       ),
       body: _buildBody(),
@@ -286,10 +294,12 @@ class _HeaderCard extends StatelessWidget {
   final String phone;
   final String area;
 
+
   const _HeaderCard({
     required this.detail,
     required this.phone,
     required this.area,
+
   });
 
   // Soft decorative circle in the background
@@ -306,6 +316,9 @@ class _HeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // For a customer who is logged in, the area and phone come from the API
+    final areaText = area.isNotEmpty ? area : detail.area;
+    final phoneText = phone.isNotEmpty ? phone : detail.phone;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -393,12 +406,37 @@ class _HeaderCard extends StatelessWidget {
               const SizedBox(height: 12),
               const Divider(color: Colors.white24, height: 1),
               const SizedBox(height: 12),
-              if (detail.address.isNotEmpty)
-                _HeaderLine(icon: Icons.location_on_outlined, text: detail.address),
-              if (area.isNotEmpty)
-                _HeaderLine(icon: Icons.map_outlined, text: area),
-              if (phone.isNotEmpty)
-                _HeaderLine(icon: Icons.phone_outlined, text: phone),
+              // Address on the left, area on the other side
+              if (detail.address.isNotEmpty && areaText.isNotEmpty)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: _HeaderLine(
+                        icon: Icons.location_on_outlined,
+                        text: detail.address,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: _HeaderLine(
+                        icon: Icons.map_outlined,
+                        text: areaText,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                if (detail.address.isNotEmpty)
+                  _HeaderLine(
+                      icon: Icons.location_on_outlined, text: detail.address),
+                if (areaText.isNotEmpty)
+                  _HeaderLine(icon: Icons.map_outlined, text: areaText),
+              ],
+              if (phoneText.isNotEmpty)
+                _HeaderLine(icon: Icons.phone_outlined, text: phoneText),
               if (detail.bookerName.isNotEmpty)
                 _HeaderLine(
                   icon: Icons.badge_outlined,

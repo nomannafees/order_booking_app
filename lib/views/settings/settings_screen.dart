@@ -10,6 +10,8 @@ import '../../widgets/profile_avatar.dart';
 import '../../widgets/settings_tile.dart';
 import '../../widgets/skeletons.dart';
 import 'about_screen.dart';
+import 'help_support_screen.dart';
+import 'privacy_policy_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -173,8 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  // Placeholder for options that are not built yet
-  void _comingSoon(String name) => _showMessage('$name is coming soon');
+
 
   Widget _sectionTitle(String text) {
     return Padding(
@@ -236,15 +237,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // Account
           _sectionTitle('Account'),
-          SettingsTile(
+          const SettingsTile(
             icon: Icons.person_outline,
             title: 'Edit Profile',
-            onTap: () => _comingSoon('Edit Profile'),
+            enabled: false, // coming later
           ),
-          SettingsTile(
+          const SettingsTile(
             icon: Icons.lock_outline,
             title: 'Change Password',
-            onTap: () => _comingSoon('Change Password'),
+            enabled: false,
           ),
 
           // Preferences
@@ -275,20 +276,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsTile(
             icon: Icons.language,
             title: 'Language',
-            onTap: () => _comingSoon('Language'),
+            enabled: false,
           ),
 
+          // Support
           // Support
           _sectionTitle('Support'),
           SettingsTile(
             icon: Icons.help_outline,
             title: 'Help & Support',
-            onTap: () => _comingSoon('Help & Support'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
+            ),
           ),
           SettingsTile(
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy Policy',
-            onTap: () => _comingSoon('Privacy Policy'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            ),
           ),
           SettingsTile(
             icon: Icons.info_outline,

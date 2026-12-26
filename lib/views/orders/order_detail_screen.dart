@@ -6,6 +6,9 @@ import '../../services/order_service.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/payment_status_chip.dart';
 import '../../widgets/skeletons.dart';
+import '../../models/customer_detail_model.dart';
+import '../../services/customer_service.dart';
+import '../../widgets/app_network_image.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -25,6 +28,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final _service = OrderService();
 
   OrderDetail? _order;
+  CustomerDetail? _customer; // used when the order has no customer name
   bool _isLoading = true;
   String? _error;
 
@@ -37,9 +41,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<void> _load() async {
     try {
       final order = await _service.getDetail(widget.orderId);
+
+      // The order may carry only the customer id, so ask for the customer
+      CustomerDetail? customer;
+      if (order.customerName.isEmpty && order.customerId.isNotEmpty) {
+        try {
+          customer = await CustomerService().getDetail(order.customerId);
+        } catch (_) {} // the page still works without it
+      }
+
       if (!mounted) return;
       setState(() {
         _order = order;
+        _customer = customer;
         _error = null;
       });
     } on ApiException catch (e) {
@@ -155,16 +169,61 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _customerCard(BuildContext context, OrderDetail order) {
+    // Use the order's data first, then the customer's own details
+    final name = order.customerName.isNotEmpty
+        ? order.customerName
+        : (_customer?.name ?? '');
+    final code = order.customerCode.isNotEmpty
+        ? order.customerCode
+        : (_customer?.code ?? '');
+    final phone = order.customerPhone.isNotEmpty
+        ? order.customerPhone
+        : (_customer?.phone ?? '');
+    final address = order.customerAddress.isNotEmpty
+        ? order.customerAddress
+        : (_customer?.address ?? '');
+    final imageUrl = order.customerImageUrl ?? _customer?.imageUrl;
+
     return _card(
       context,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _infoRow(Icons.person_outline, order.customerTitle),
-          if (order.customerPhone.isNotEmpty)
-            _infoRow(Icons.phone_outlined, order.customerPhone),
-          if (order.customerAddress.isNotEmpty)
-            _infoRow(Icons.location_on_outlined, order.customerAddress),
+          Row(
+            children: [
+              AppNetworkImage(
+                url: imageUrl,
+                size: 56,
+                icon: Icons.storefront_outlined,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isNotEmpty ? name : 'Customer #${order.customerId}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    if (code.isNotEmpty)
+                      Text(
+                        'Code: $code',
+                        style: const TextStyle(
+                            fontSize: 14, color: AppColors.textGrey),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 28),
+          _infoRow(Icons.calendar_today_outlined, order.dateTimeLabel),
+          if (phone.isNotEmpty) _infoRow(Icons.phone_outlined, phone),
+          if (address.isNotEmpty)
+            _infoRow(Icons.location_on_outlined, address),
         ],
       ),
     );

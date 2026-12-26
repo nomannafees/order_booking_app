@@ -1,6 +1,6 @@
 import '../core/utils/formatters.dart';
 import '../core/utils/json_helpers.dart';
-
+import '../core/constants/api_constants.dart';
 class OrderItem {
   final String name;
   final double quantity;
@@ -45,6 +45,9 @@ class OrderDetail {
   final double paid;
   final double remaining;
   final List<OrderItem> items;
+  final String time;
+  final String customerCode;
+  final String? customerImageUrl;
 
   const OrderDetail({
     required this.id,
@@ -58,6 +61,9 @@ class OrderDetail {
     required this.paid,
     required this.remaining,
     required this.items,
+    this.time = '',
+    this.customerCode = '',
+    this.customerImageUrl,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> json) {
@@ -78,6 +84,16 @@ class OrderDetail {
       total: jsonDouble(firstValue(json, ['grand_total', 'total'])),
       paid: jsonDouble(firstValue(json, ['pay', 'paid'])),
       remaining: jsonDouble(json['remaining']),
+      time: apiTimeText(
+        firstValue(json, ['created_at', 'sale_datetime', 'sale_time', 'time']) ?? rawDate,
+      ),
+      customerCode: jsonText(json['customer_code'] ?? customer['code']),
+      customerImageUrl: ApiConstants.imageUrl(
+        json['customer_image'] ??
+            customer['image'] ??
+            customer['profile_picture'] ??
+            customer['image_url'],
+      ),
       items: rawItems is List
           ? rawItems
           .whereType<Map<String, dynamic>>()
@@ -97,4 +113,5 @@ class OrderDetail {
   }
 
   String get dateText => longDateText(date);
+  String get dateTimeLabel => time.isEmpty ? dateText : '$dateText • $time';
 }

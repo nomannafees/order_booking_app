@@ -6,6 +6,7 @@ class SettingsTile extends StatelessWidget {
   final String title;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final bool enabled; // false = an upcoming option
 
   const SettingsTile({
     super.key,
@@ -13,20 +14,24 @@ class SettingsTile extends StatelessWidget {
     required this.title,
     this.trailing,
     this.onTap,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = enabled ? AppColors.primary : Colors.grey;
+
     return ListTile(
-      onTap: onTap,
+      enabled: enabled,
+      onTap: enabled ? onTap : null,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.12),
+          color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: AppColors.primary),
+        child: Icon(icon, color: color),
       ),
       title: Text(
         title,

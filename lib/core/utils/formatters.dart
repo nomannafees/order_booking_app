@@ -95,3 +95,27 @@ String longDateText(String date) {
   if (month == null || month < 1 || month > 12) return date;
   return '${int.tryParse(parts[2]) ?? parts[2]} ${_months[month - 1]} ${parts[0]}';
 }
+
+// "2026-12-22T11:35:50.000000Z", "2026-12-22 16:35:00" or "16:35:00" -> "4:35 PM"
+// Returns '' when the value has no time in it (for example "2026-12-22")
+String apiTimeText(dynamic value) {
+  final text = value?.toString().trim() ?? '';
+  if (text.isEmpty) return '';
+
+  DateTime? time;
+  final onlyTime = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(text);
+
+  if (onlyTime != null && !text.contains('-')) {
+    time = DateTime(2000, 1, 1, int.parse(onlyTime.group(1)!),
+        int.parse(onlyTime.group(2)!));
+  } else if (text.length > 10) {
+    final parsed = DateTime.tryParse(text);
+    // a "Z" time is UTC, so show it in the phone's own time zone
+    time = parsed == null ? null : (parsed.isUtc ? parsed.toLocal() : parsed);
+  }
+  if (time == null) return '';
+
+  final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+  final minute = time.minute.toString().padLeft(2, '0');
+  return '$hour:$minute ${time.hour >= 12 ? 'PM' : 'AM'}';
+}

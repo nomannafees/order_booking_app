@@ -45,127 +45,80 @@ class _AppTextFieldState extends State<AppTextField> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        // boxShadow: [
-        //   BoxShadow(
-        //     color: Colors.black.withOpacity(0.05),
-        //     blurRadius: 10,
-        //     offset: const Offset(0, 4),
-        //   ),
-        // ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Colors that follow light / dark mode
+    final fillColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF3A3A3A) : const Color(0xFFE0E0E0);
+    final mutedColor = isDark ? const Color(0xFFB0B7C3) : AppColors.textGrey;
+    final focusColor = isDark ? AppColors.primary : AppColors.primaryDark;
+    final errorColor = isDark ? const Color(0xFFFF6B6B) : Colors.red;
+
+    OutlineInputBorder border(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return TextFormField(
+      controller: widget.controller,
+      enabled: widget.enabled,
+      readOnly: widget.readOnly,
+      obscureText: _obscure,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      validator: widget.validator,
+      onChanged: widget.onChanged,
+      onFieldSubmitted: widget.onSubmitted,
+      style: TextStyle(
+        fontSize: 16,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
-      child: TextFormField(
-        controller: widget.controller,
-        enabled: widget.enabled,
-        readOnly: widget.readOnly,
-        obscureText: _obscure,
-        keyboardType: widget.keyboardType,
-        textInputAction: widget.textInputAction,
-        validator: widget.validator,
-        onChanged: widget.onChanged,
-        onFieldSubmitted: widget.onSubmitted,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint,
+        labelStyle: TextStyle(color: mutedColor),
+        hintStyle: TextStyle(color: mutedColor.withValues(alpha: 0.7)),
 
-        style: TextStyle(
-          fontSize: 16,
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
+        // LEFT SIDE ICON
+        prefixIcon: widget.prefixIcon == null
+            ? null
+            : Icon(widget.prefixIcon, color: mutedColor, size: 21),
 
-        decoration: InputDecoration(
-          labelText: widget.label,
-          hintText: widget.hint,
-
-          // LEFT SIDE ICON
-          prefixIcon: widget.prefixIcon == null
-              ? null
-              : Icon(
-            widget.prefixIcon,
-            color: AppColors.textGrey,
+        // RIGHT SIDE EYE ICON
+        suffixIcon: widget.isPassword
+            ? IconButton(
+          splashRadius: 15,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+          icon: Icon(
             size: 21,
+            _obscure
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            color: mutedColor,
           ),
+          onPressed: () => setState(() => _obscure = !_obscure),
+        )
+            : null,
 
-          // RIGHT SIDE EYE ICON
-          suffixIcon: widget.isPassword
-              ? IconButton(
-            splashRadius: 15,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 30,
-              minHeight: 30,
-            ),
-            icon: Icon(
-              size: 21,
-              _obscure
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              color: AppColors.textDark,
-            ),
-            onPressed: () {
-              setState(() {
-                _obscure = !_obscure;
-              });
-            },
-          )
-              : null,
+        // INPUT BACKGROUND
+        filled: true,
+        fillColor: fillColor,
+        contentPadding:
+        const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
 
-          // INPUT BACKGROUND
-          filled: true,
-          fillColor: Colors.white,
-
-          // LEFT AND RIGHT PADDING
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 18,
-          ),
-
-          // NORMAL BORDER
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Color(0xFFE0E0E0),
-              width: 1,
-            ),
-          ),
-
-          // NORMAL STATE
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Color(0xFFE0E0E0),
-              width: 1,
-            ),
-          ),
-
-          // WHEN USER CLICKS INPUT
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(
-              color: AppColors.primaryDark,
-              width: 1.5,
-            ),
-          ),
-
-          // VALIDATION ERROR BORDER
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Colors.red,
-              width: 0.7,
-            ),
-          ),
-
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Colors.red,
-              width: 0.7,
-            ),
-          ),
-
-          errorMaxLines: 3,
-        ),
+        border: border(borderColor),
+        enabledBorder: border(borderColor),
+        disabledBorder: border(borderColor), // while the login is loading
+        focusedBorder: border(focusColor, width: 1.5),
+        errorBorder: border(errorColor, width: 0.7),
+        focusedErrorBorder: border(errorColor, width: 0.7),
+        errorStyle: TextStyle(color: errorColor),
+        errorMaxLines: 3,
       ),
     );
   }

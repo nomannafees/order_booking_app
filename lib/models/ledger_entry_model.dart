@@ -1,4 +1,5 @@
 import '../core/utils/json_helpers.dart';
+import '../core/utils/formatters.dart';
 
 // One line of the ledger: opening balance, a sale or a payment
 class LedgerEntry {
@@ -10,6 +11,7 @@ class LedgerEntry {
   final double debit;
   final double credit;
   final double balance; // running balance after this line
+  final String time;
 
   const LedgerEntry({
     required this.type,
@@ -20,6 +22,7 @@ class LedgerEntry {
     required this.debit,
     required this.credit,
     required this.balance,
+    this.time = '',
   });
 
   bool get isOpening => type == 'opening_balance';
@@ -36,6 +39,10 @@ class LedgerEntry {
       debit: jsonDouble(json['debit']),
       credit: jsonDouble(json['credit']),
       balance: jsonDouble(json['balance']),
+      time: apiTimeText(
+        firstValue(json, ['created_at']) ??
+            json['date'],
+      ),
     );
   }
 }

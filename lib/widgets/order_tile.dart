@@ -63,7 +63,9 @@ class OrderTile extends StatelessWidget {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          longDateText(order.date),
+                          order.time.isEmpty
+                              ? longDateText(order.date)
+                              : '${longDateText(order.date)} • ${order.time}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

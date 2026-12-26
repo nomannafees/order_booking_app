@@ -401,7 +401,10 @@ class _CustomerLedgerScreenState extends State<CustomerLedgerScreen> {
   Widget _buildBody() {
     return Column(
       children: [
-        if (_summary != null) _buildTotals(_summary!),
+        if (_summary != null)
+          _buildTotals(_summary!)
+        else if (_isLoading)
+          const LedgerTotalsShimmer(),
         _buildFilters(),
         Expanded(child: _buildList()),
       ],
