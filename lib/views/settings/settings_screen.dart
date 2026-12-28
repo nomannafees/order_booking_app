@@ -12,6 +12,7 @@ import '../../widgets/skeletons.dart';
 import 'about_screen.dart';
 import 'help_support_screen.dart';
 import 'privacy_policy_screen.dart';
+import '../../core/storage/user_storage.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -36,15 +37,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _loadProfile() async {
+    // 1. Show the saved information at once
+    final cached = await _profileService.getCachedProfile();
+    if (!mounted) return;
+    if (cached != null) setState(() => _user = cached);
+
+    // 2. Refresh from the server in the background
     try {
       final user = await _profileService.getProfile();
       if (!mounted) return;
-      setState(() => _user = user);
+      setState(() {
+        _user = user;
+        _error = null;
+      });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || _user != null) return; // the saved copy is already shown
       setState(() => _error = e.message);
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _user != null) return;
       setState(() => _error = 'Could not load your profile.');
     }
   }
@@ -124,6 +134,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     try {
       await _profileService.uploadAvatar(file);
+
+      // Refresh the saved user so every screen shows the new photo
+      try {
+        final user = await _profileService.getProfile();
+        if (mounted) setState(() => _user = user);
+      } catch (_) {}
+
+      _showMessage('Profile photo updated');
       _showMessage('Profile photo updated');
     } on ApiException catch (e) {
       if (!mounted) return;

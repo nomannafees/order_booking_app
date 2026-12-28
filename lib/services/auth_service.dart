@@ -2,7 +2,7 @@ import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_exception.dart';
 import '../core/storage/token_storage.dart';
-
+import '../core/storage/user_storage.dart';
 import 'package:flutter/foundation.dart';
 
 class AuthService {
@@ -14,6 +14,15 @@ class AuthService {
       body: {'email': email, 'password': password},
       withToken: false,
     );
+
+    // The user object of the login response ("data", or "data.user")
+    Map<String, dynamic>? _findUser(Map<String, dynamic> body) {
+      final data = body['data'];
+      if (data is! Map) return null;
+
+      final user = data['user'];
+      return Map<String, dynamic>.from(user is Map ? user : data);
+    }
 
     final token = _findToken(body);
     if (token == null) {
@@ -45,6 +54,11 @@ class AuthService {
       }
       await TokenStorage.saveCustomerID(customerID);
     }
+
+    // Save the complete user information
+    final user = _findUser(body);
+    if (user != null) await UserStorage.save(user);
+
   }
 
   Future<void> register({
@@ -64,7 +78,10 @@ class AuthService {
     );
   }
 
-  Future<void> logout() => TokenStorage.clear();
+  Future<void> logout() async {
+    await TokenStorage.clear();
+    await UserStorage.clear();
+  }
 
   // Looks for the token in the most common places of the response
   String? _findToken(Map<String, dynamic> body) {

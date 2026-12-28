@@ -14,7 +14,9 @@ import '../../widgets/confirm_dialog.dart';
 import '../auth/LoginScreen.dart';
 import '../settings/settings_screen.dart';
 import '../../widgets/app_menu_item.dart';
-
+import '../../widgets/customer_detail_shimmer.dart';
+import '../../core/storage/user_storage.dart';
+import '../../models/user_model.dart';
 class CustomerDetailScreen extends StatefulWidget {
   final CustomerModel customer; // from the list (id, phone, area)
   final bool isSelfView;
@@ -32,10 +34,32 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   bool _isLoading = true;
   String? _error;
 
+  UserModel? _user; // the logged-in customer, saved at login
+
   @override
   void initState() {
     super.initState();
+    userNotifier.addListener(_onUserChanged);
+    if (widget.isSelfView) _loadUser();
     _load();
+  }
+
+  @override
+  void dispose() {
+    userNotifier.removeListener(_onUserChanged);
+    super.dispose();
+  }
+
+  Future<void> _loadUser() async {
+    final user = await UserStorage.read();
+    if (mounted && user != null) setState(() => _user = user);
+  }
+
+  void _onUserChanged() {
+    final user = userNotifier.value;
+    if (mounted && widget.isSelfView && user != null) {
+      setState(() => _user = user);
+    }
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -125,7 +149,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   }
 
   Widget _buildBody() {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_isLoading) return const CustomerDetailShimmer();
     if (_error != null) return ErrorView(message: _error!, onRetry: _load);
 
     final detail = _detail!;
@@ -140,6 +164,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             detail: detail,
             phone: widget.customer.phone,
             area: widget.customer.area,
+            imageUrl: widget.isSelfView ? _user?.imageUrl : null,
           ),
           const SizedBox(height: 20),
 
@@ -259,6 +284,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 ),
                 onSelected: (value) {
                   if (value == 'orders') _openOrders();
+                  if (value == 'Debit/Credit') _openLedger();
                   if (value == 'settings') {
                     Navigator.push(
                       context,
@@ -269,6 +295,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 },
                 itemBuilder: (_) => [
                   appMenuItem('orders', Icons.receipt_long_outlined, 'Orders'),
+                  appMenuItem('Debit/Credit', Icons.swap_vert_rounded, 'Debit/Credit'),
                   appMenuItem('settings', Icons.settings_outlined, 'Settings'),
                   PopupMenuDivider(
                     height: 1,
@@ -293,13 +320,13 @@ class _HeaderCard extends StatelessWidget {
   final CustomerDetail detail;
   final String phone;
   final String area;
-
+  final String? imageUrl;
 
   const _HeaderCard({
     required this.detail,
     required this.phone,
     required this.area,
-
+    this.imageUrl,
   });
 
   // Soft decorative circle in the background
@@ -365,14 +392,21 @@ class _HeaderCard extends StatelessWidget {
                   Container(
                     width: 56,
                     height: 56,
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.storefront_outlined,
-                      color: Colors.white,
-                      size: 28,
+                    child: imageUrl == null
+                        ? const Icon(Icons.storefront_outlined,
+                        color: Colors.white, size: 28)
+                        : Image.network(
+                      imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(
+                          Icons.storefront_outlined,
+                          color: Colors.white,
+                          size: 28),
                     ),
                   ),
                   const SizedBox(width: 14),
