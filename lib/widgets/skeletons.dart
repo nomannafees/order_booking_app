@@ -93,8 +93,7 @@ class _ProductRowSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(width: 8),
-          ShimmerBox(width: 56, height: 40, radius: 12), // quantity box
+
           SizedBox(width: 8),
           ShimmerBox(height: 44, isCircle: true), // cart button
         ],

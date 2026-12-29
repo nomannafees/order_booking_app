@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/cart/cart_controller.dart';
 import '../core/constants/app_colors.dart';
 import '../models/product_model.dart';
 import 'app_network_image.dart';
@@ -21,29 +22,24 @@ class ProductTile extends StatefulWidget {
 }
 
 class _ProductTileState extends State<ProductTile> {
-  int _quantity = 1; // default quantity
-
   // Checks the stock, then adds to the cart with the allowed quantity
   Future<void> _addToCart(int quantity) async {
     final allowed = await checkStock(context, widget.product, quantity);
     if (allowed == null || !mounted) return; // cancelled or out of stock
 
-    setState(() => _quantity = allowed); // shows the corrected quantity
-    widget.onAddToCart(allowed);
+    widget.onAddToCart(allowed); // the tile updates itself from the cart
   }
 
-  Future<void> _editQuantity() async {
+  Future<void> _editQuantity(int current) async {
     final newQuantity = await showQuantitySheet(
       context,
       title: widget.product.name,
-      current: _quantity,
+      current: current,
     );
     if (newQuantity == null || !mounted) return;
 
-    await _addToCart(newQuantity); // Update adds to the cart automatically
+    await _addToCart(newQuantity); // updates the cart automatically
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -107,9 +103,7 @@ class _ProductTileState extends State<ProductTile> {
                   ],
                 ),
 
-                // const SizedBox(height: 1),
-
-                // Price, quantity and cart button
+                // Price on the left, cart controls on the right
                 Row(
                   children: [
                     Expanded(
@@ -124,7 +118,7 @@ class _ProductTileState extends State<ProductTile> {
                               ),
                             ),
                             TextSpan(
-                              text: '${product.salePrice}',
+                              text: product.salePrice,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -136,20 +130,38 @@ class _ProductTileState extends State<ProductTile> {
                       ),
                     ),
 
-                    Transform.translate(
-                      offset: const Offset(0, -10), // Moves 6 pixels upward
-                      child: Row(
-                        children: [
-                          _QuantityBox(
-                            quantity: _quantity,
-                            onTap: _editQuantity,
+                    // Cart icon only. After adding: quantity box and a tick
+                    ListenableBuilder(
+                      listenable: cartController,
+                      builder: (context, _) {
+                        final inCart = cartController.quantityOf(product.id);
+                        final added = inCart > 0;
+
+                        return Transform.translate(
+                          offset: const Offset(0, -10),
+                          child: AnimatedSize(
+                            duration: const Duration(milliseconds: 200),
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              children: [
+                                if (added) ...[
+                                  _QuantityBox(
+                                    quantity: inCart,
+                                    onTap: () => _editQuantity(inCart),
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                _CartButton(
+                                  added: added,
+                                  onTap: added
+                                      ? () => cartController.remove(product.id)
+                                      : () => _addToCart(1),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _CartButton(
-                            onTap: () => _addToCart(_quantity),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -160,8 +172,6 @@ class _ProductTileState extends State<ProductTile> {
       ),
     );
   }
-
-
 }
 
 // The box showing the quantity, with a small edit icon
@@ -178,12 +188,10 @@ class _QuantityBox extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         constraints: const BoxConstraints(minWidth: 46),
-        height: 35,
-        padding: const EdgeInsets.symmetric(horizontal: 0),
+        height: 39,
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
-          // border: Border.all(color: AppColors.primary, width: 1.2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -202,27 +210,24 @@ class _QuantityBox extends StatelessWidget {
   }
 }
 
-// Round green button with the cart icon
+// Round button: cart icon, then a green tick once the product is in the cart
 class _CartButton extends StatelessWidget {
-  final VoidCallback onTap;
+  final bool added;
+  final VoidCallback? onTap;
 
-  const _CartButton({required this.onTap});
+  const _CartButton({required this.added, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 38,
-      height: 38,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
+        color: added
+            ? AppColors.primary
+            : AppColors.primary.withValues(alpha: 0.1),
         shape: BoxShape.circle,
-        boxShadow: [
-          // BoxShadow(
-          //   color: AppColors.primary.withValues(alpha: 0.3),
-          //   blurRadius: 8,
-          //   // offset: const Offset(0, 3),
-          // ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -230,10 +235,16 @@ class _CartButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: const Icon(
-            Icons.add_shopping_cart,
-            color: AppColors.primary,
-            size: 22,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            transitionBuilder: (child, animation) =>
+                ScaleTransition(scale: animation, child: child),
+            child: Icon(
+              added ? Icons.check_rounded : Icons.add_shopping_cart,
+              key: ValueKey(added),
+              color: added ? Colors.white : AppColors.primary,
+              size: 22,
+            ),
           ),
         ),
       ),

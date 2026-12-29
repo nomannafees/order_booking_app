@@ -1,17 +1,22 @@
 import '../core/utils/formatters.dart';
 import '../core/utils/json_helpers.dart';
 import '../core/constants/api_constants.dart';
+import '../core/constants/api_constants.dart';
+
 class OrderItem {
   final String name;
   final double quantity;
   final double price;
   final double total;
+  final String? imageUrl;
 
   const OrderItem({
     required this.name,
     required this.quantity,
     required this.price,
     required this.total,
+    this.imageUrl,
+
   });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
@@ -22,11 +27,14 @@ class OrderItem {
     final quantity = jsonDouble(firstValue(json, ['quantity', 'qty']));
     final price = jsonDouble(firstValue(json, ['price', 'unit_price', 'sale_price']));
     final lineTotal = firstValue(json, ['total', 'subtotal', 'line_total', 'amount']);
+    final image = firstValue(json, ['product_image', 'image', 'image_url']) ??
+        (product is Map ? (product['image'] ?? product['image_url']) : null);
 
     return OrderItem(
       name: jsonText(name),
       quantity: quantity,
       price: price,
+      imageUrl: ApiConstants.imageUrl(image),
       // If the API sends no line total, work it out
       total: lineTotal != null ? jsonDouble(lineTotal) : quantity * price,
     );
@@ -92,7 +100,8 @@ class OrderDetail {
         json['customer_image'] ??
             customer['image'] ??
             customer['profile_picture'] ??
-            customer['image_url'],
+            customer['image_url'] ??
+            (customer['user'] is Map ? customer['user']['profile_picture'] : null),
       ),
       items: rawItems is List
           ? rawItems

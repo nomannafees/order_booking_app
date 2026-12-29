@@ -164,7 +164,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
             detail: detail,
             phone: widget.customer.phone,
             area: widget.customer.area,
-            imageUrl: widget.isSelfView ? _user?.imageUrl : null,
+            imageUrl: widget.isSelfView
+                ? (_user?.imageUrl ?? detail.imageUrl)
+                : detail.imageUrl,
+
           ),
           const SizedBox(height: 20),
 

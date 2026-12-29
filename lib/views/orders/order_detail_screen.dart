@@ -9,6 +9,7 @@ import '../../widgets/skeletons.dart';
 import '../../models/customer_detail_model.dart';
 import '../../services/customer_service.dart';
 import '../../widgets/app_network_image.dart';
+import '../../widgets/app_network_image.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -236,6 +237,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
+
+      AppNetworkImage(
+      url: item.imageUrl,
+        size: 56,
+        icon: Icons.image, // placeholder, same as the products page
+      ),
+      const SizedBox(width: 12),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

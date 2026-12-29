@@ -20,7 +20,8 @@ class CartController extends ChangeNotifier {
 
   // Number of different products in the cart
   int get count => _items.length;
-
+  // Quantity of a product in the cart (0 = not in the cart)
+  int quantityOf(String productId) => _items[productId]?.quantity ?? 0;
   // Bill total for everything in the cart
   double get totalPrice =>
       _items.values.fold<double>(0, (sum, item) => sum + item.total);
